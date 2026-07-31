@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bro Fit - 开屏加载</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+/* ============================================================
+   CSS Reset & 全局
+   ============================================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0A0C0E;
+  color: #E8EEF0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ============================================================
+   可调设计变量
+   ============================================================ */
+:root {
+  --ring-size: 120px;            /* 圆环直径 */
+  --ring-stroke: 3;              /* 圆环描边宽度 */
+  --accent: #7EE8B6;             /* 主强调色（薄荷青柠） */
+  --accent-glow: #B4F0E0;        /* 辅助光效 */
+  --bg-overlay: #0A0C0E;         /* 遮罩背景色 */
+  --total-load-time: 4;          /* 总加载等待秒数（修改此值即可调整时长） */
+}
+
+/* ============================================================
+   开屏遮罩层
+   ============================================================ */
+#splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: var(--bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  /* clip-path 初始完整可见，退场阶段由 GSAP 驱动 */
+  clip-path: inset(0 0 0 0);
+}
+
+/* ============================================================
+   SVG 圆环容器
+   ============================================================ */
+.ring-container {
+  position: relative;
+  width: var(--ring-size);
+  height: var(--ring-size);
+}
+
+.ring-container svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 不旋转，纯描边控制 */
+}
+
+/* 下层圆环：静态背景环 */
+.ring-bg {
+  fill: none;
+  stroke: rgba(126, 232, 182, 0.12);
+  stroke-width: var(--ring-stroke);
+}
+
+/* 上层圆环：描边生长 + 呼吸 */
+.ring-front {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: var(--ring-stroke);
+  stroke-linecap: round;
+  /* stroke-dasharray 由 JS 动态注入 */
+  filter: drop-shadow(0 0 6px rgba(126, 232, 182, 0.45));
+}
+
+/* ============================================================
+   品牌 Logo 文字（圆环中心）
+   ============================================================ */
+.splash-logo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  opacity: 0; /* 初始不可见，GSAP 控制淡入 */
+  text-shadow: 0 0 24px rgba(126, 232, 182, 0.5);
+  user-select: none;
+}
+
+/* ============================================================
+   底部加载文字
+   ============================================================ */
+.splash-subtitle {
+  margin-top: 24px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: rgba(180, 240, 224, 0.55);
+  text-transform: uppercase;
+  user-select: none;
+}
+
+/* ============================================================
+   主页面内容（开屏结束后可见）
+   ============================================================ */
+#main-app {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#main-app h1 {
+  font-size: 32px;
+  color: var(--accent);
+  letter-spacing: 3px;
+}
+
+#main-app p {
+  font-size: 14px;
+  color: rgba(232, 238, 240, 0.5);
+}
+</style>
+</head>
+<body>
+
+<!-- ======== 开屏加载遮罩 ======== -->
+<div id="splash-overlay">
+  <div class="ring-container">
+    <!-- SVG 双层圆环 -->
+    <svg viewBox="0 0 100 100">
+      <!-- 下层：静态背景环 -->
+      <circle class="ring-bg" cx="50" cy="50" r="42" />
+      <!-- 上层：描边生长主环 -->
+      <circle class="ring-front" id="ringFront" cx="50" cy="50" r="42" />
+    </svg>
+    <!-- Bro Fit Logo 文字（位于圆环中心） -->
+    <div class="splash-logo" id="splashLogo">Bro Fit</div>
+  </div>
+  <div class="splash-subtitle" id="splashSub">正在启动</div>
+</div>
+
+<!-- ======== 主应用内容 ======== -->
+<div id="main-app">
+  <h1>Bro Fit</h1>
+  <p>健身运动管理系统已就绪</p>
+</div>
+
+<script>
+/* ============================================================
+   GSAP 开屏动画 - 完整 Timeline 编排
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+
+  /* --- 可调参数（集中管理，方便后续替换加载触发方式） --- */
+  const TOTAL_LOAD_TIME = 4;                // 总加载等待时长（秒）
+  const RING_RADIUS = 42;                   // 圆环半径（与 SVG viewBox 对应 0-100）
+  const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ≈ 263.89
+
+  /* --- DOM 引用 --- */
+  const overlay = document.getElementById('splash-overlay');
+  const ringFront = document.getElementById('ringFront');
+  const logo = document.getElementById('splashLogo');
+  const subtitle = document.getElementById('splashSub');
+  const ringContainer = document.querySelector('.ring-container');
+
+  /* --- 初始化：设置 SVG 描边参数 --- */
+  ringFront.setAttribute('stroke-dasharray', RING_CIRCUMFERENCE);
+  ringFront.setAttribute('stroke-dashoffset', RING_CIRCUMFERENCE); // 起始：完全隐藏
+
+  /* ============================================================
+     Timeline 主时间轴
+     所有动画节点均在此编排，方便修改速度/顺序/时长
+     ============================================================ */
+  const tl = gsap.timeline({
+    /* 退场阶段完成后清理资源 */
+    onComplete: () => {
+      // 彻底隐藏遮罩，松开对 body overflow 的控制
+      overlay.style.display = 'none';
+      document.body.style.overflow = 'auto';
+    }
+  });
+
+  /* ── 阶段 1：圆环描边生长（0 → 1.2s） ── */
+  tl.to(ringFront, {
+    strokeDashoffset: 0,                    // 描边从隐藏到完整绘制
+    duration: 1.2,
+    ease: 'power3.inOut'
+  }, 'start');
+
+  /* ── 阶段 2：Logo 文字淡入（0.6s 开始，与描边部分重叠） ── */
+  tl.to(logo, {
+    opacity: 1,
+    duration: 0.7,
+    ease: 'power3.out'
+  }, '-=0.6');                              // 在描边未完成时就开始浮现
+
+  /* ── 阶段 3：副标题文字渐显 ── */
+  tl.to(subtitle, {
+    opacity: 1,
+    duration: 0.5,
+    ease: 'power3.out'
+  }, '-=0.2');
+
+  /* ── 阶段 4：圆环呼吸脉冲（持续到退场前） ──
+     独立于主时间轴运行，避免无限循环阻塞后续阶段 */
+  const breatheTimeline = gsap.timeline({ repeat: -1, yoyo: true });
+  breatheTimeline.to(ringContainer, { scale: 1.08, duration: 1.4, ease: 'power3.inOut' });
+  breatheTimeline.to(ringContainer, { scale: 1,    duration: 1.4, ease: 'power3.inOut' });
+
+  /* ── 阶段 5：模拟加载等待 ──
+     在实际项目中，此处替换为：等待所有接口/Promise resolve 后触发 */
+  tl.to({}, { duration: TOTAL_LOAD_TIME - 1.5 });
+
+  /* ── 阶段 6：退场 - clip-path 横向扫描 ── */
+  tl.to(overlay, {
+    clipPath: 'inset(0 0 0 100%)',
+    duration: 0.9,
+    ease: 'power3.in',
+    onStart: () => { breatheTimeline.pause(); }
+  });
+
+  /* ── 阶段 7：Logo 和副标题伴随退场淡出 ── */
+  tl.to([logo, subtitle], { opacity: 0, duration: 0.4, ease: 'power3.in' }, '-=0.5');
+
+  /* ============================================================
+     备用：接口驱动的退场触发器
+     后续可将 TOTAL_LOAD_TIME 逻辑替换为：
+     await Promise.all([api1, api2, ...]);
+     tl.seek('loaded');
+     ============================================================ */
+
+});
+</script>
+
+</body>
+</html>

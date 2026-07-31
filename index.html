@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bro Fit - 健身运动系统</title>
+<!-- 方案三：Space Grotesk 几何标题体（Google Fonts） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- PL方案A: 等宽数字字体 → 优先本地 Consolas（Windows 原生），免外链阻塞 -->
+<!-- GSAP 移至 body 底部加载，避免阻塞首屏渲染 -->
+<style>
+/* ============================================================
+   方案三「有氧玻璃层级」Design Token
+   三级玻璃纵深 + 青绿色谱 + 定向光源 + 四级动效
+   ============================================================ */
+:root {
+  /* — 基底（更深，营造空间纵深） — */
+  --bg: #06090C;
+
+  /* — 三级玻璃面板（近→中→远：不透明度递减、模糊递增） — */
+  --bg-panel-near: rgba(12, 16, 20, 0.92);      /* 近景：弹窗、侧边栏 */
+  --bg-panel-mid:  rgba(12, 16, 20, 0.78);      /* 中景：面板、卡片（默认） */
+  --bg-panel-far:  rgba(12, 16, 20, 0.55);      /* 远景：banner、装饰背景 */
+  --bg-panel:       var(--bg-panel-mid);         /* 兼容旧引用 → 中景 */
+  --bg-panel-hover: rgba(12, 16, 20, 0.88);     /* 悬停 → 近景级别不透明度 */
+  --bg-input:        rgba(12, 16, 20, 0.45);
+  --bg-input-focus:  rgba(12, 16, 20, 0.62);
+  --bg-table-head:   rgba(255, 255, 255, 0.04);
+
+  /* — Accent 色谱（四级：主 / 亮-highlight / 暗-border / 冷-完成态） — */
+  --accent:       #60D8A8;
+  --accent-light: #84F0C8;
+  --accent-dark:  #3BA87A;
+  --accent-cool:  #4DD4E0;
+  --accent-dim:   rgba(96, 216, 168, 0.08);
+  --accent-glow:  rgba(96, 216, 168, 0.20);
+  --accent-solid: rgba(96, 216, 168, 0.14);
+  --frost: #B4F0E0;
+  --ice:   #EFFFFB;
+
+  /* — 文本 — */
+  --text-primary:   #EDF1F4;
+  --text-secondary: rgba(237, 241, 244, 0.64);
+  --text-muted:     rgba(237, 241, 244, 0.38);
+
+  /* — 边框 — */
+  --border:        rgba(96, 216, 168, 0.10);
+  --border-focus:  rgba(96, 216, 168, 0.42);
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --danger:       #F87171;
+  --danger-dim:   rgba(248, 113, 113, 0.12);
+  --warning:      #FBBF24;
+  --success:      #4DD4E0;              /* P2: 完成/成功语义色 */
+
+  /* — 圆角 — */
+  --radius-sm: 4px;
+  --radius:    6px;
+  --radius-lg: 8px;
+
+  /* — 分层阴影（按玻璃层级） — */
+  --shadow-near:  0 4px 20px rgba(0,0,0,0.30), 0 0 0 1px rgba(0,0,0,0.12);
+  --shadow-mid:   0 2px 12px rgba(0,0,0,0.20), 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow-far:   0 1px 4px  rgba(0,0,0,0.10), 0 0 0 1px rgba(0,0,0,0.04);
+  --shadow-card:       var(--shadow-mid);       /* 兼容旧引用 */
+  --shadow-card-hover: var(--shadow-near);
+  --shadow-modal:      0 20px 56px rgba(0,0,0,0.55), 0 0 0 1px rgba(96,216,168,0.08);
+  --shadow-input-focus: 0 0 0 3px rgba(96,216,168,0.08);
+  --shadow-danger:      0 0 14px rgba(248,113,113,0.08), 0 2px 6px rgba(0,0,0,0.20);  /* P1: btn-danger Token化 */
+  --shadow-ghost:       0 2px 8px rgba(0,0,0,0.18);                                    /* P1: btn-ghost Token化 */
+
+  /* — 玻璃模糊参数（需配合 backdrop-filter 使用） — */
+  --blur-near: blur(12px) saturate(140%);
+  --blur-mid:  blur(24px) saturate(140%);
+  --blur-far:  blur(48px) saturate(120%);
+
+  /* — 间距 — */
+  --spacing-xs: 6px;
+  --spacing-sm: 12px;
+  --spacing-md: 20px;
+  --spacing-lg: 28px;
+  --spacing-xl: 36px;
+
+  /* — 四级动效体系 — */
+  --ease-instant: cubic-bezier(0, 0, 0, 1);          /* L1: 100ms 瞬切 */
+  --ease-quick:   cubic-bezier(0.2, 0, 0, 1);        /* L2: 200ms 快速 */
+  --ease-smooth:  cubic-bezier(0.25, 0.1, 0.25, 1);  /* L3: 350ms 平滑 */
+  --ease-breathe: cubic-bezier(0.5, 0, 0.5, 1);      /* L4: 6-20s 呼吸 */
+  --ease:     var(--ease-smooth);                     /* 全局默认 → L3 */
+  --dur:      220ms;
+  --dur-slow: 350ms;
+
+  /* — 排版 — */
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-body:    'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono:    'JetBrains Mono', 'Consolas', monospace;
+
+  /* — 侧边导航 — */
+  --sidebar-w: 220px;
+}
+
+/* ============================================================
+   全局重置 & 滚动条
+   ============================================================ */
+* { margin:0; padding:0; box-sizing:border-box; }
+html { overflow-y: overlay; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Win11 风格自定义滚动条 */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(96,216,168,0.10); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(96,216,168,0.18); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* 网格背景 */
+body::before {
+  content: ''; position: fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    linear-gradient(rgba(96,216,168,0.014) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96,216,168,0.014) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 定向光源 — 顶部柔光 + 右下补光 */
+body::after {
+  content: ''; position: fixed; inset:0; pointer-events:none; z-index:-1;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%,  rgba(96,216,168,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 80% 80%, rgba(132,240,200,0.02) 0%, transparent 60%);
+  animation: lightBreathe 20s var(--ease-breathe) infinite alternate;
+}
+@keyframes lightBreathe {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(6px, -4px); }
+}
+
+/* ============================================================
+   三级玻璃体系（方案三核心）
+   .glass-near — 近景：弹窗/侧边栏（最低模糊，最高不透明度）
+   .glass-mid  — 中景：面板/卡片默认
+   .glass-far  — 远景：banner/装饰背景（最高模糊，最低不透明度）
+   每层自带顶部微高光 + 底部微暗边，模拟光源方向
+   ============================================================ */
+.glass-near {
+  background: var(--bg-panel-near);
+  backdrop-filter: var(--blur-near);
+  -webkit-backdrop-filter: var(--blur-near);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(0,0,0,0.15);
+}
+.glass-mid {
+  background: var(--bg-panel-mid);
+  backdrop-filter: var(--blur-mid);
+  -webkit-backdrop-filter: var(--blur-mid);
+  border-top: 1px solid rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(0,0,0,0.10);
+}
+.glass-far {
+  background: var(--bg-panel-far);
+  backdrop-filter: var(--blur-far);
+  -webkit-backdrop-filter: var(--blur-far);
+  border-top: 1px solid rgba(255,255,255,0.02);
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+/* ============================================================
+   排版层级 — 6级复类体系（P1）
+   ============================================================ */
+.t-display { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.t-heading { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.t-subhead { font-family: var(--font-body);      font-size: 13px; font-weight: 600; line-height: 1.4; }
+.t-body    { font-family: var(--font-body);      font-size: 12.5px; font-weight: 400; line-height: 1.6; }
+.t-caption { font-family: var(--font-body);      font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.t-mono    { font-family: var(--font-mono);      font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.t-mono-sm { font-family: var(--font-mono);      font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }  /* P3: 三级数字 */
+.t-mono-md { font-family: var(--font-mono);      font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.t-mono-lg { font-family: var(--font-mono);      font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   布局：侧边导航 + 主内容区
+   ============================================================ */
+.app {
+  max-width: 1240px;
+  margin-left: var(--sidebar-w);
+  margin-right: auto;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+  padding: var(--spacing-lg) var(--spacing-xl) var(--spacing-xl);
+}
+
+/* 页面容器 */
+.page { display:none; animation: pageIn var(--dur-slow) var(--ease-smooth); }
+.page.active { display:block; }
+@keyframes pageIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ============================================================
+   面板（默认中景玻璃 + 近景悬停）
+   ============================================================ */
+.panel {
+  background: var(--bg-panel-mid);
+  backdrop-filter: var(--blur-mid);
+  -webkit-backdrop-filter: var(--blur-mid);
+  border: 1px solid var(--border);
+  border-top: 1px solid rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(0,0,0,0.10);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  box-shadow: var(--shadow-mid);
+  transition: border-color var(--dur) var(--ease-quick),
+              box-shadow var(--dur) var(--ease-quick),
+              background var(--dur) var(--ease-quick),
+              transform var(--dur) var(--ease-quick);
+}
+.panel:hover {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-near);
+  background: var(--bg-panel-hover);
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.8px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--ice) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+  user-select: none;
+  text-shadow: 0 0 18px rgba(96, 216, 168, 0.20);
+}
+
+/* ============================================================
+   按钮系统（Win11 风格：4px-6px 圆角，hover 提亮 + 微阴影）
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items:center; gap:6px;
+  padding: 8px 18px; border-radius: var(--radius);
+  font-size: 12.5px; font-weight: 500; cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-panel-mid);
+  backdrop-filter: var(--blur-mid);
+  -webkit-backdrop-filter: var(--blur-mid);
+  box-shadow: var(--shadow-mid);
+  color: var(--text-primary);
+  /* PL方案C: transform 由 GSAP spring 接管，transition 仅保留非 transform 属性 */
+  transition: border-color var(--dur) var(--ease-instant), background var(--dur) var(--ease-instant), box-shadow var(--dur) var(--ease-instant), color var(--dur) var(--ease-instant), filter var(--dur) var(--ease-instant);
+  user-select: none; white-space: nowrap; line-height: 1.4;
+  position: relative;
+}
+/* PL方案C: hover/active transform 由 GSAP spring 接管 */
+.btn:hover { }
+.btn:active { }
+
+.btn-primary {
+  background: var(--accent-solid); border-color: var(--accent-glow);
+  color: var(--accent);
+}
+.btn-primary:hover {
+  background: var(--bg-panel-hover); border-color: var(--border-focus);
+  box-shadow: var(--shadow-near);
+}
+
+.btn-danger {
+  background: var(--danger-dim); border-color: rgba(248,113,113,0.22);
+  color: var(--danger);
+}
+.btn-danger:hover {
+  background: rgba(248,113,113,0.24); border-color: rgba(248,113,113,0.40);
+  box-shadow: var(--shadow-danger);
+}
+
+.btn-ghost {
+  background: transparent; border-color: var(--border);
+  color: var(--text-secondary);
+}
+.btn-ghost:hover {
+  border-color: var(--border-focus); color: var(--text-primary);
+  background: rgba(255,255,255,0.04);
+  box-shadow: var(--shadow-ghost);
+}
+
+.btn-sm { padding: 5px 12px; font-size:11px; border-radius:var(--radius-sm); }
+.btn-block { width:100%; justify-content:center; }
+.btn:disabled { opacity:0.30; pointer-events:none; filter: grayscale(30%); }
+
+/* ============================================================
+   表单控件（Win11 标准输入框 — 三层纵深：bg → border → shadow）
+   ============================================================ */
+.form-group { margin-bottom:15px; }
+.form-label {
+  display:block; font-size:12px; color:var(--text-secondary);
+  margin-bottom:5px; font-weight:500;
+}
+.form-input, .form-select, .form-textarea {
+  width:100%; padding:9px 12px; border-radius:var(--radius);
+  background: var(--bg-input); border:1px solid var(--border);
+  color: var(--text-primary); font-size:13px; outline:none;
+  backdrop-filter: var(--blur-mid);
+  -webkit-backdrop-filter: var(--blur-mid);
+  transition: border-color var(--dur) var(--ease-instant),
+              box-shadow var(--dur) var(--ease-instant),
+              background var(--dur) var(--ease-instant);
+              /* PL方案C: transform 由 GSAP spring 接管 */
+  font-family: inherit; line-height: 1.5;
+}
+.form-input:hover, .form-select:hover, .form-textarea:hover {
+  background: rgba(255,255,255,0.04); border-color: rgba(96,216,168,0.22);
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-input-focus);
+  background: var(--bg-input-focus);
+  /* PL方案C: translateY 移除，避免与 GSAP spring 冲突 */
+}
+.form-input.error, .form-select.error, .form-textarea.error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(248,113,113,0.06);
+}
+.form-error { font-size:11px; color:var(--danger); margin-top:4px; display:none; }
+.form-error.show { display:block; }
+.form-textarea { resize:vertical; min-height:70px; }
+.form-select {
+  cursor:pointer; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%2360d8a8' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center;
+  padding-right:34px;
+}
+
+/* ============================================================
+   模态弹窗（Win11 Dialog 风格 — 最强玻璃层 + 最深阴影）
+   ============================================================ */
+.modal-overlay {
+  position:fixed; inset:0; z-index:100;
+  background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display:flex; align-items:center; justify-content:center;
+  padding: var(--spacing-lg);
+  /* PL方案C: 遮罩动画由 GSAP spring 接管 */
+}
+/* PL方案C: fadeIn/modalIn keyframes 已移除，由 GSAP spring 替代 */
+
+.modal {
+  background: var(--bg-panel-near);
+  backdrop-filter: var(--blur-near);
+  -webkit-backdrop-filter: var(--blur-near);
+  border: 1px solid rgba(96,216,168,0.12);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(0,0,0,0.15);
+  border-radius: var(--radius-lg);
+  padding: 28px; width:100%; max-width:480px; max-height:80vh;
+  overflow-y:auto;
+  box-shadow: var(--shadow-modal);
+  /* PL方案C: 弹窗动画由 GSAP spring 接管 */
+}
+
+.modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+.modal-title { font-family: var(--font-display); font-size:16px; font-weight:600; color:var(--text-primary); }
+.modal-close {
+  width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  border-radius:var(--radius); border:1px solid transparent; background:transparent;
+  color:var(--text-secondary); cursor:pointer; font-size:16px;
+  transition: all var(--dur) var(--ease-instant);
+}
+.modal-close:hover { border-color:var(--border); background:rgba(255,255,255,0.06); color:var(--text-primary); }
+.modal-footer { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; }
+
+/* ============================================================
+   列表 & 表格（桌面风格 — 表头可见性增强）
+   ============================================================ */
+.empty-state {
+  text-align:center; padding:48px 20px; color:var(--text-muted);
+  font-size:13px; display:flex; flex-direction:column; align-items:center; gap:12px;
+}
+.empty-state-icon { opacity:0.25; display:inline-flex; align-items:center; justify-content:center; }
+.empty-state-icon svg { stroke: var(--text-muted); }
+
+.list-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:4px 0 14px; gap:12px; flex-wrap:wrap;
+}
+.list-header-left { display:flex; align-items:center; gap:10px; }
+
+.data-table {
+  width:100%; border-collapse:collapse; font-size:12.5px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius);
+  overflow: hidden;
+}
+.data-table thead { background: var(--bg-table-head); }
+.data-table th {
+  text-align:left; padding:10px 14px; color:var(--text-muted);
+  font-weight:500; border-bottom:1px solid var(--border);
+  font-size:11px; text-transform:uppercase; letter-spacing:0.6px;
+}
+.data-table th:first-child { width:40px; text-align:center; }
+.data-table td {
+  padding:10px 14px; border-bottom:1px solid var(--border-subtle);
+  color:var(--text-secondary); vertical-align:middle;
+  /* PL方案A: 数字列使用等宽字体 + tabular-nums，提升精密感 */
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400; font-size: 12px;
+}
+/* PL方案A: 斑马条纹 — 奇数行微弱底色差异 */
+.data-table tbody tr:nth-child(odd) { background: rgba(255,255,255,0.008); }
+.data-table tbody tr:nth-child(even) { background: transparent; }
+.data-table tbody tr { transition: background var(--dur) var(--ease-instant); }
+.data-table tbody tr:hover { background: rgba(96,216,168,0.06); }
+.data-table tbody tr:last-child td { border-bottom:none; }
+.data-table .actions { display:flex; gap:6px; justify-content:flex-end; }
+
+.checkbox { width:16px; height:16px; accent-color: var(--accent); cursor:pointer; border-radius:3px; }
+
+/* Badge（Win11 标签风格） */
+.badge {
+  display:inline-block; padding:2px 8px; border-radius:var(--radius-sm);
+  font-size:10.5px; font-weight:500; line-height:1.5;
+}
+.badge-green { background:var(--accent-dim); color:var(--accent); }
+.badge-muted { background:rgba(255,255,255,0.05); color:var(--text-muted); }
+
+/* ============================================================
+   侧边导航（原底部 TabBar → CSS 重新定位为左侧 Sidebar）
+   HTML 结构和 JS 选择器 .nav-item / data-page 完全不变
+   ============================================================ */
+.bottom-nav {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: var(--sidebar-w);
+  transform: none;
+  max-width: none;
+  height: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  background: var(--bg-panel-near);
+  backdrop-filter: var(--blur-near);
+  -webkit-backdrop-filter: var(--blur-near);
+  border-top: none;
+  border-right: 1px solid var(--border);
+  border-left: none; border-bottom: none;
+  z-index: 50;
+  padding: var(--spacing-lg) 0;
+  gap: 4px;
+  box-shadow: var(--shadow-near);
+}
+
+.nav-item {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  color: var(--text-muted);
+  gap: 12px;
+  padding: 12px 24px;
+  margin: 0 10px;
+  border-radius: var(--radius);
+  transition: color var(--dur) var(--ease-instant), background var(--dur) var(--ease-instant), border-color var(--dur) var(--ease-instant); /* PL方案C: transform 由 GSAP spring 接管 */
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  border-left: 3px solid transparent;
+}
+.nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-secondary); }
+.nav-item:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius);
+}
+.nav-item.active {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+}
+.nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+.nav-item span { font-size: 12.5px; font-weight: 500; }
+
+/* Sidebar 品牌区域 */
+.bottom-nav::before {
+  content: 'Bro Fit';
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  padding: 0 24px 24px;
+  letter-spacing: 1px;
+}
+
+/* ============================================================
+   首页（桌面多栏布局 — 增强层次）
+   ============================================================ */
+.banner {
+  border-radius: var(--radius-lg); padding: var(--spacing-lg) var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  background: var(--bg-panel-far);
+  backdrop-filter: var(--blur-far);
+  -webkit-backdrop-filter: var(--blur-far);
+  border: 1px solid rgba(96,216,168,0.08);
+  border-top: 1px solid rgba(255,255,255,0.02);
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  text-align: left;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: var(--shadow-far);
+}
+.banner h1 { font-size: 24px; font-weight: 700; color: var(--text-primary); font-family: var(--font-display); }
+.banner p { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+/* 首页多栏网格 */
+.home-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+.home-grid .panel { margin-bottom: 0; }
+
+.quick-entries {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+.quick-entry {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 16px 18px; border-radius: var(--radius);
+  background: var(--bg-panel-mid); border: 1px solid var(--border);
+  border-top: 1px solid rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(0,0,0,0.10);
+  cursor: pointer; /* PL方案C: transform 由 GSAP spring 接管 */
+  transition: border-color var(--dur) var(--ease-quick), background var(--dur) var(--ease-quick), box-shadow var(--dur) var(--ease-quick);
+  box-shadow: var(--shadow-mid);
+  position: relative; overflow: hidden;
+}
+.quick-entry:hover {
+  border-color: var(--border-focus);
+  background: var(--bg-panel-hover);
+  box-shadow: var(--shadow-near);
+  /* PL方案C: transform 由 GSAP spring 接管 */
+}
+/* 运动记录大卡 → 近景玻璃，暗示最高优先级 */
+.quick-entry-exercise {
+  grid-row: 1 / 3;
+  background: var(--bg-panel-near);
+  backdrop-filter: var(--blur-near);
+  -webkit-backdrop-filter: var(--blur-near);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  box-shadow: var(--shadow-near);
+}
+.quick-entry-diet     { grid-row: 1; }
+.quick-entry-body     { grid-row: 2; }
+.quick-entry-course   { grid-column: 1 / -1; }
+
+.quick-entry-icon {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.quick-entry-icon svg {
+  width: 22px; height: 22px;
+  stroke: var(--accent); fill: none;
+  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.quick-entry-label {
+  font-size: 13px; font-weight: 600; color: var(--text-primary);
+  line-height: 1.3;
+}
+.quick-entry-desc {
+  font-size: 10px; color: var(--text-secondary); line-height: 1.4;
+  margin-top: 2px;
+}
+.quick-entry-data {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  margin-top: auto;
+  font-size: 11px; color: var(--accent);
+  font-family: 'JetBrains Mono','Consolas',monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500; opacity: 0.85;
+}
+.quick-entry-data-val { font-size: 17px; font-weight: 700; }
+
+/* 大卡 hover 滑入快捷操作按钮 */
+.quick-entry-quick-add {
+  position: absolute; right: 12px; bottom: 12px;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 12px; border-radius: var(--radius-sm);
+  background: var(--accent-solid); border: 1px solid var(--accent-glow);
+  color: var(--accent); font-size: 11px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  opacity: 0; transform: translateX(6px);
+  transition: opacity var(--dur) var(--ease-instant), transform var(--dur) var(--ease-quick);
+  pointer-events: none;
+}
+.quick-entry-exercise:hover .quick-entry-quick-add {
+  opacity: 1; transform: translateX(0);
+  pointer-events: auto;
+}
+.quick-entry-quick-add:hover {
+  background: rgba(96,216,168,0.24);
+  border-color: var(--border-focus);
+}
+
+/* 响应式：窄屏回退为 2×2 等分网格 */
+@media (max-width: 768px) {
+  .quick-entries {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick-entry-exercise,
+  .quick-entry-diet,
+  .quick-entry-body,
+  .quick-entry-course {
+    grid-row: auto; grid-column: auto;
+  }
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-sm);
+  margin-bottom: 0;
+}
+.stat-card { text-align: center; padding: 10px 6px; }
+/* PL方案A: 统计数据使用等宽字体 + 独立微底色 */
+.stat-value {
+  font-size: 28px; font-weight: 700; color: var(--text-primary);
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-variant-numeric: tabular-nums;
+  background: rgba(96,216,168,0.04);
+  display: inline-block; padding: 2px 10px; border-radius: var(--radius-sm);
+}
+.stat-label { font-size: 11px; color: var(--text-muted); margin-top: 6px; font-weight: 500; }
+
+/* ============================================================
+   统计卡片横向淡入轮播（原生 JS + CSS，纯 opacity 无位移）
+   方案三：中景玻璃容器 + 近景控件悬浮
+   ============================================================ */
+.carousel-stat-container {
+  position: relative;
+  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-panel-mid);
+  backdrop-filter: var(--blur-mid);
+  -webkit-backdrop-filter: var(--blur-mid);
+  box-shadow: var(--shadow-mid);
+  border: 1px solid var(--border);
+  border-top: 1px solid rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(0,0,0,0.10);
+}
+.carousel-stat-track {
+  display: grid;
+  position: relative;
+}
+.carousel-stat-slide {
+  grid-area: 1 / 1;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  /* CSS fallback：GSAP 未加载时仍可淡入淡出 */
+  transition: opacity 0.4s var(--ease);
+}
+.carousel-stat-slide.active {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* 轮播切换按钮 — 玻璃拟态半透明 */
+.carousel-stat-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-panel-near);
+  backdrop-filter: var(--blur-near);
+  -webkit-backdrop-filter: var(--blur-near);
+  color: var(--text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  opacity: 0.55;
+  box-shadow: var(--shadow-mid);
+  transition: opacity var(--dur) var(--ease-instant),
+              border-color var(--dur) var(--ease-instant),
+              background var(--dur) var(--ease-instant),
+              color var(--dur) var(--ease-instant);
+}
+.carousel-stat-btn:hover {
+  opacity: 1;
+  border-color: var(--border-focus);
+  background: var(--bg-panel-hover);
+  color: var(--text-primary);
+}
+.carousel-stat-prev { left: 10px; }
+.carousel-stat-next { right: 10px; }
+
+/* 指示器 — 青绿主题色高亮 */
+.carousel-stat-indicators {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+}
+.carousel-stat-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(237, 241, 244, 0.18);
+  border: 1px solid rgba(237, 241, 244, 0.06);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background var(--dur) var(--ease-instant),
+              border-color var(--dur) var(--ease-instant),
+              transform var(--dur) var(--ease-instant),
+              box-shadow var(--dur) var(--ease-instant);
+}
+.carousel-stat-indicator.active {
+  background: var(--accent-light);
+  border-color: rgba(132,240,200,0.35);
+  transform: scale(1.35);
+  box-shadow: 0 0 10px rgba(132,240,200,0.35);
+}
+.carousel-stat-indicator:hover:not(.active) {
+  background: rgba(237, 241, 244, 0.40);
+}
+
+
+/* ============================================================
+   PL方案C: 面板微呼吸 keyframes（6s 循环微弱呼吸）
+   ============================================================ */
+@keyframes panelBreathe {
+  0%, 100% { opacity: 0.03; }
+  50% { opacity: 0.07; }
+}
+.panel {
+  position: relative; overflow: hidden;
+}
+.panel::after {
+  content: ''; position: absolute; inset: 0; z-index: 0;
+  background: var(--accent); opacity: 0.03;
+  border-radius: inherit; pointer-events: none;
+  animation: panelBreathe 6s ease-in-out infinite;
+}
+
+/* ============================================================
+   子导航 Tab（Win11 Pivot 风格 — hover 底部指示线）
+   ============================================================ */
+.sub-tabs {
+  display: flex; gap: 1px; margin-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--border); padding-bottom: 0;
+  overflow-x: visible;
+}
+.sub-tab {
+  padding: 10px 20px; border-radius: var(--radius) var(--radius) 0 0;
+  font-size: 12.5px; cursor: pointer; background: transparent;
+  border: 1px solid transparent; border-bottom: none;
+  color: var(--text-muted); white-space: nowrap;
+  transition: color var(--dur) var(--ease-instant), background var(--dur) var(--ease-instant), border-color var(--dur) var(--ease-instant); /* PL方案C: transform 由 GSAP spring 接管 */
+  font-family: inherit;
+  margin-bottom: -1px; font-weight: 500;
+  position: relative;
+}
+.sub-tab.active {
+  background: var(--accent-dim); color: var(--accent);
+  border-color: var(--border); border-bottom-color: var(--bg);
+}
+.sub-tab:hover:not(.active) {
+  color: var(--text-secondary);
+  background: rgba(255,255,255,0.03);
+  border-color: transparent;
+}
+
+.sub-page { display:none; animation: pageIn var(--dur-slow) var(--ease); }
+.sub-page.active { display:block; }
+
+/* ============================================================
+   Toast 通知（右上角滑入）
+   ============================================================ */
+.toast-container {
+  position:fixed; top:24px; right:24px; left:auto;
+  transform:none; z-index:200;
+  display:flex; flex-direction:column; gap:8px;
+}
+.toast {
+  padding: 10px 20px; border-radius: var(--radius);
+  font-size: 12.5px; font-weight: 500;
+  border: 1px solid; box-shadow: var(--shadow-card);
+  /* PL方案C: 入场/退场动画由 GSAP spring 接管 */
+}
+.toast-success { background:rgba(126,232,182,0.12); border-color:var(--accent-glow); color:var(--accent); }
+.toast-error { background:var(--danger-dim); border-color:rgba(248,113,113,0.22); color:var(--danger); }
+/* PL方案C: toastIn keyframes 已移除，由 GSAP spring 替代 */
+
+/* ============================================================
+   响应式：窄屏时 Sidebar 折叠为顶部横栏
+   ============================================================ */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 0px; }
+  .bottom-nav {
+    top: auto; bottom: 0; left: 0; right: 0;
+    width: 100%; height: 56px;
+    flex-direction: row;
+    border-right: none;
+    border-top: 1px solid var(--border);
+    padding: 0; gap: 0;
+  }
+  .bottom-nav::before { display: none; }
+  .nav-item {
+    flex: 1; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px;
+    padding: 6px 4px; margin: 0;
+    border-radius: 0; border-left: none;
+    border-top: 2px solid transparent;
+  }
+  .nav-item.active { border-left-color: transparent; border-top-color: var(--accent); }
+  .nav-item span { font-size: 10px; }
+  .nav-item svg { width: 16px; height: 16px; }
+  .app { margin-left: 0; padding: 12px 12px 70px; }
+  .home-grid { grid-template-columns: 1fr; }
+  .toast-container { right: 12px; top: 12px; }
+  .banner { flex-direction: column; text-align: center; }
+  /* P0: 表格横向滚动 */
+  .data-table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+  .data-table thead, .data-table tbody, .data-table tr { display: table; width: 100%; table-layout: fixed; }
+  /* P0: 弹窗适配 */
+  .modal { max-width: 92vw; }
+  .modal-body { max-height: 58vh; }
+  /* P0: 面板紧凑变体 */
+  .panel { padding: var(--spacing-sm); }
+  .panel-title { font-size: 11px; }
+  .stats-row { gap: 6px; }
+  .stat-card { padding: 8px 4px; }
+  .stat-value { font-size: 22px; }
+  .stat-label { font-size: 10px; }
+  /* P0: 轮播按钮缩小 */
+  .carousel-stat-btn { width: 28px; height: 28px; font-size: 12px; }
+}
+/* ============================================================
+   开屏加载动画（Splash Screen — 与 login.html 过渡层保持一致）
+   ============================================================ */
+#splash-overlay {
+  position: fixed; inset: 0; z-index: 99999;
+  background: #080A0D;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  clip-path: inset(0 0 0 0);
+}
+.ring-container { position: relative; width: 120px; height: 120px; }
+.ring-container svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring-bg { fill: none; stroke: rgba(96, 216, 168, 0.10); stroke-width: 3; }
+.ring-front {
+  fill: none; stroke: #60d8a8; stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(96, 216, 168, 0.50));
+}
+.splash-logo {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; letter-spacing: 2px;
+  color: #60d8a8; opacity: 0;
+  text-shadow: 0 0 28px rgba(96, 216, 168, 0.55);
+  user-select: none;
+}
+.splash-subtitle {
+  margin-top: 24px; font-size: 11px; letter-spacing: 3px;
+  color: rgba(180, 240, 224, 0.45); text-transform: uppercase;
+  user-select: none;
+}
+</style>
+</head>
+<body>
+
+<!-- ======== 开屏加载遮罩 ======== -->
+<div id="splash-overlay">
+  <div class="ring-container">
+    <svg viewBox="0 0 100 100">
+      <circle class="ring-bg" cx="50" cy="50" r="42" />
+      <circle class="ring-front" id="ringFront" cx="50" cy="50" r="42" />
+    </svg>
+    <div class="splash-logo" id="splashLogo">Bro Fit</div>
+  </div>
+  <div class="splash-subtitle" id="splashSub">正在启动</div>
+</div>
+
+<div class="app" id="app">
+  <!-- 动态渲染 -->
+</div>
+
+<!-- Toast 容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- 底部导航 -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-item active" data-page="home" onclick="switchPage('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12l9-9 9 9"/><rect x="5" y="10" width="14" height="11" rx="2"/></svg>
+    <span>首页</span>
+  </button>
+  <button class="nav-item" data-page="exercise" onclick="switchPage('exercise')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v3l2 3"/></svg>
+    <span>运动</span>
+  </button>
+  <button class="nav-item" data-page="course" onclick="switchPage('course')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 8h12M6 12h12M6 16h8"/></svg>
+    <span>课程</span>
+  </button>
+  <button class="nav-item" data-page="profile" onclick="switchPage('profile')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>
+    <span>我的</span>
+  </button>
+</nav>
+
+<!-- GSAP 在 body 底部加载，不阻塞首屏渲染 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+/* ============================================================
+   GSAP 加载兜底：CDN 失败时提供空实现，防止页面 JS 报错崩溃
+   ============================================================ */
+if (typeof gsap === 'undefined') {
+  window.gsap = {
+    to: function() { return this; },
+    fromTo: function() { return this; },
+    timeline: function() { return { to: function() { return this; }, fromTo: function() { return this; } }; }
+  };
+}
+
+/* ============================================================
+   开屏兜底：GSAP 若 3s 未加载完成，直接跳过开屏显示内容
+   ============================================================ */
+(function splashFallback() {
+  setTimeout(() => {
+    const overlay = document.getElementById('splash-overlay');
+    if (overlay && overlay.style.display !== 'none') {
+      overlay.style.display = 'none';
+    }
+  }, 3000);
+})();
+
+/* ============================================================
+   GSAP 开屏加载动画 — Timeline 编排
+   ============================================================ */
+(function initSplash() {
+  const TOTAL_LOAD_TIME = 1.5;               // 总加载等待时长（秒），已从 4s 优化
+  const RING_RADIUS = 42;
+  const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+  const overlay   = document.getElementById('splash-overlay');
+  const ringFront = document.getElementById('ringFront');
+  const logo      = document.getElementById('splashLogo');
+  const subtitle  = document.getElementById('splashSub');
+  const ringContainer = document.querySelector('.ring-container');
+
+  // SVG 描边初始状态：完全隐藏
+  ringFront.setAttribute('stroke-dasharray', RING_CIRCUMFERENCE);
+  ringFront.setAttribute('stroke-dashoffset', RING_CIRCUMFERENCE);
+
+  if (!overlay) return;
+
+  // 呼吸脉冲 — 独立于主时间轴运行（避免无限循环阻塞）
+  const breatheTL = gsap.timeline({ repeat: -1, yoyo: true });
+  breatheTL.to(ringContainer, { scale: 1.08, duration: 1.4, ease: 'power3.inOut' });
+  breatheTL.to(ringContainer, { scale: 1,    duration: 1.4, ease: 'power3.inOut' });
+
+  const tl = gsap.timeline({
+    onComplete() {
+      overlay.style.display = 'none';
+    }
+  });
+
+  // 阶段 1：圆环描边生长（0→1.2s）
+  tl.to(ringFront, { strokeDashoffset: 0, duration: 1.2, ease: 'power3.inOut' }, 0);
+
+  // 阶段 2：Logo 淡入（与描边末尾重叠）
+  tl.to(logo, { opacity: 1, duration: 0.7, ease: 'power3.out' }, '-=0.6');
+
+  // 阶段 3：副标题文本渐显
+  tl.to(subtitle, { opacity: 1, duration: 0.5, ease: 'power3.out' }, '-=0.2');
+
+  // 阶段 4：模拟加载等待（圆环呼吸持续展示，可调此值）
+  tl.to({}, { duration: TOTAL_LOAD_TIME - 1.5 });
+
+  // 阶段 5：退场 — clip-path 横向扫描（左→右）
+  tl.to(overlay, {
+    clipPath: 'inset(0 0 0 100%)',
+    duration: 0.9,
+    ease: 'power3.in',
+    onStart() { breatheTL.pause(); }
+  });
+
+  // 阶段 6：Logo + 副标题伴随淡出
+  tl.to([logo, subtitle], { opacity: 0, duration: 0.4, ease: 'power3.in' }, '-=0.5');
+})();
+
+/* ============================================================
+   数据仓库（内存数组）
+   ============================================================ */
+const STORAGE_KEY = 'brofit_data';
+
+const Store = {
+  exerciseRecords: [],
+  dietRecords: [],
+  bodyDataRecords: [],
+  privateCourses: [],
+  groupCourses: [],
+  coaches: [],
+  trainingPlans: [],
+  dailyPlans: [],
+  userProfile: { nickname: '健身爱好者', avatar: '🧑' },
+  reservations: [],
+
+  init() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+        this.exerciseRecords = data.exerciseRecords || [];
+        this.dietRecords = data.dietRecords || [];
+        this.bodyDataRecords = data.bodyDataRecords || [];
+        this.privateCourses = data.privateCourses || [];
+        this.groupCourses = data.groupCourses || [];
+        this.coaches = data.coaches || [];
+        this.trainingPlans = data.trainingPlans || [];
+        this.dailyPlans = data.dailyPlans || [];
+        this.reservations = data.reservations || [];
+        if (data.userProfile) this.userProfile = data.userProfile;
+      }
+    } catch (e) { /* ignore corrupted data */ }
+  },
+
+  save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        exerciseRecords: this.exerciseRecords,
+        dietRecords: this.dietRecords,
+        bodyDataRecords: this.bodyDataRecords,
+        privateCourses: this.privateCourses,
+        groupCourses: this.groupCourses,
+        coaches: this.coaches,
+        trainingPlans: this.trainingPlans,
+        dailyPlans: this.dailyPlans,
+        reservations: this.reservations,
+        userProfile: this.userProfile
+      }));
+    } catch (e) { /* quota exceeded, silent */ }
+  },
+
+  nextId(coll) { return this[coll].length ? Math.max(...this[coll].map(i => i.id)) + 1 : 1; },
+  get(coll) { return [...this[coll]]; },
+  add(coll, item) { const obj = { ...item, id: this.nextId(coll), createdAt: Date.now() }; this[coll].push(obj); this.save(); return obj; },
+  update(coll, id, data) { const idx = this[coll].findIndex(i => i.id === id); if (idx > -1) { this[coll][idx] = { ...this[coll][idx], ...data }; this.save(); return this[coll][idx]; } return null; },
+  delete(coll, id) { const idx = this[coll].findIndex(i => i.id === id); if (idx > -1) { this[coll].splice(idx, 1); this.save(); return true; } return false; },
+  deleteMany(coll, ids) { this[coll] = this[coll].filter(i => !ids.includes(i.id)); this.save(); },
+  getById(coll, id) { return this[coll].find(i => i.id === id); }
+};
+
+Store.init();
+
+/* ============================================================
+   工具函数
+   ============================================================ */
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+
+function showToast(msg, type = 'success') {
+  const container = $('#toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  /* PL方案C: GSAP spring 入场 — 弹性滑入 */
+  gsap.fromTo(toast,
+    { opacity: 0, x: 32, scale: 0.92 },
+    { opacity: 1, x: 0, scale: 1, duration: 0.5, ease: 'back.out(1.4)' }
+  );
+  /* PL方案C: GSAP spring 退场 — 回弹滑出 */
+  gsap.to(toast, {
+    opacity: 0, x: 24, scale: 0.9,
+    duration: 0.3, delay: 2.2,
+    ease: 'power3.in',
+    onComplete: () => toast.remove()
+  });
+}
+
+function formatDate(d) { if (!d) return ''; const dt = new Date(d); return dt.toISOString().split('T')[0]; }
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+/* ============================================================
+   页面路由
+   ============================================================ */
+let currentPage = 'home';
+let currentSubTab = {};
+
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  renderPage();
+}
+
+function switchSubTab(parentPage, tab) {
+  if (!currentSubTab[parentPage]) currentSubTab[parentPage] = {};
+  currentSubTab[parentPage].active = tab;
+  renderPage();
+  /* PL方案C: 子页面 GSAP spring 切入 — 弹性上浮 */
+  setTimeout(() => {
+    const activeSubPage = document.querySelector('.sub-page.active');
+    if (activeSubPage) {
+      gsap.fromTo(activeSubPage,
+        { opacity: 0, y: 10, scale: 0.98 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'back.out(1.2)' }
+      );
+    }
+  }, 10);
+}
+
+/* ============================================================
+   模态管理
+   ============================================================ */
+let modalResolve = null;
+
+function showModal(title, contentHtml, footerHtml = '') {
+  return new Promise(resolve => {
+    modalResolve = resolve;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.style.opacity = '0';
+    overlay.innerHTML = `
+      <div class="modal" style="opacity:0;transform:translateY(20px) scale(0.95)">
+        <div class="modal-header">
+          <span class="modal-title">${title}</span>
+          <button class="modal-close" onclick="closeModal(null)">&times;</button>
+        </div>
+        <div class="modal-body">${contentHtml}</div>
+        ${footerHtml ? `<div class="modal-footer">${footerHtml}</div>` : ''}
+      </div>
+    `;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(null); });
+    document.body.appendChild(overlay);
+    /* PL方案C: GSAP spring 弹窗入场 — 遮罩淡入 + 卡片弹性弹出 */
+    gsap.to(overlay, { opacity: 1, duration: 0.22, ease: 'power2.out' });
+    const modal = overlay.querySelector('.modal');
+    gsap.to(modal, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.3)' });
+  });
+}
+
+function closeModal(result) {
+  const overlay = document.querySelector('.modal-overlay');
+  if (overlay) {
+    const modal = overlay.querySelector('.modal');
+    /* PL方案C: GSAP spring 弹窗退场 — 卡片回缩 + 遮罩淡出 */
+    if (modal) gsap.to(modal, { opacity: 0, y: -10, scale: 0.95, duration: 0.25, ease: 'power3.in' });
+    gsap.to(overlay, {
+      opacity: 0, duration: 0.25, ease: 'power2.in',
+      onComplete: () => overlay.remove()
+    });
+  }
+  if (modalResolve) { modalResolve(result); modalResolve = null; }
+}
+
+function getFormData(selector) {
+  const data = {};
+  document.querySelectorAll(`${selector} [name]`).forEach(el => {
+    data[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  return data;
+}
+
+/* ============================================================
+   表单校验
+   ============================================================ */
+function validateForm(rules, data) {
+  let valid = true;
+  Object.keys(rules).forEach(field => {
+    const el = document.querySelector(`[name="${field}"]`);
+    const errEl = document.querySelector(`[data-error="${field}"]`);
+    const val = data[field] || '';
+    const rule = rules[field];
+
+    let msg = '';
+    if (rule.required && !val) { msg = rule.requiredMsg || '此项为必填'; }
+    else if (rule.min !== undefined && Number(val) < rule.min) { msg = rule.minMsg || `不能小于 ${rule.min}`; }
+    else if (rule.max !== undefined && Number(val) > rule.max) { msg = rule.maxMsg || `不能大于 ${rule.max}`; }
+
+    if (el) el.classList.toggle('error', !!msg);
+    if (errEl) { errEl.textContent = msg; errEl.classList.toggle('show', !!msg); }
+    if (msg) valid = false;
+  });
+  return valid;
+}
+
+/* ============================================================
+   通用 CRUD 列表渲染
+   ============================================================ */
+function renderCRUDPage(config) {
+  const { collection, columns, formFields, rules, title, parentPage, subTab, extraHeader } = config;
+  const records = Store.get(collection);
+
+  let html = '';
+  if (extraHeader) html += extraHeader;
+  html += `<div class="list-header">
+    <div class="list-header-left">
+      <button class="btn btn-primary" onclick="${config.onAdd || `openFormModal('${collection}')`}">+ 新增</button>
+      <button class="btn btn-danger btn-sm" onclick="batchDelete('${collection}')" id="btnBatchDel_${collection}" style="display:none">批量删除</button>
+    </div>
+    <span style="font-size:11px;color:var(--text-muted)">共 ${records.length} 条</span>
+  </div>`;
+
+  if (records.length === 0) {
+    html += `<div class="panel empty-state">
+      <div class="empty-state-icon">📋</div>
+      <div>暂无数据，点击「新增」添加第一条记录</div>
+    </div>`;
+  } else {
+    html += `<div style="overflow-x:auto"><table class="data-table">
+      <thead><tr>
+        <th><input type="checkbox" class="checkbox" id="checkAll_${collection}" onchange="toggleCheckAll('${collection}', this.checked)"></th>
+        ${columns.map(c => `<th>${c.label}</th>`).join('')}
+        <th style="text-align:right">操作</th>
+      </tr></thead>
+      <tbody>`;
+    records.forEach(r => {
+      html += `<tr>
+        <td><input type="checkbox" class="checkbox chk-${collection}" value="${r.id}" onchange="updateBatchBtn('${collection}')"></td>`;
+      columns.forEach(c => {
+        const val = c.render ? c.render(r[c.field], r) : (r[c.field] ?? '-');
+        html += `<td>${val}</td>`;
+      });
+      html += `<td class="actions">
+        <button class="btn btn-ghost btn-sm" onclick="openFormModal('${collection}', ${r.id})">编辑</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteItem('${collection}', ${r.id})">删除</button>
+      </td></tr>`;
+    });
+    html += `</tbody></table></div>`;
+  }
+
+  return html;
+}
+
+/* ============================================================
+   通用表单 HTML 生成
+   ============================================================ */
+function formHtml(fields, data = {}) {
+  return fields.map(f => {
+    let input;
+    if (f.type === 'select') {
+      input = `<select name="${f.name}" class="form-select">${f.options.map(o => `<option value="${o.value}" ${(data[f.name] || '') === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`;
+    } else if (f.type === 'textarea') {
+      input = `<textarea name="${f.name}" class="form-textarea" placeholder="${f.placeholder || ''}">${data[f.name] || ''}</textarea>`;
+    } else {
+      input = `<input name="${f.name}" type="${f.type || 'text'}" class="form-input" value="${data[f.name] || ''}" placeholder="${f.placeholder || ''}">`;
+    }
+    return `<div class="form-group">
+      <label class="form-label">${f.label}${f.required ? ' <span style="color:var(--danger)">*</span>' : ''}</label>
+      ${input}<span class="form-error" data-error="${f.name}"></span>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   打开表单模态
+   ============================================================ */
+async function openFormModal(collection, editId = null) {
+  const config = FORM_CONFIGS[collection];
+  if (!config) return;
+  const isEdit = editId !== null;
+  const data = isEdit ? Store.getById(collection, editId) : {};
+
+  const html = formHtml(config.fields, data);
+  const footer = `<button class="btn btn-ghost" onclick="closeModal(null)">取消</button>
+    <button class="btn btn-primary" onclick="submitForm('${collection}', ${isEdit ? editId : 'null'})">${isEdit ? '保存修改' : '确认添加'}</button>`;
+
+  await showModal(isEdit ? `编辑${config.title}` : `新增${config.title}`, html, footer);
+  // modal closed
+}
+
+async function deleteItem(collection, id) {
+  /* PL方案C: 捕获目标行用于删除弹簧动画 */
+  const checkbox = document.querySelector(`input.chk-${collection}[value="${id}"]`);
+  const row = checkbox ? checkbox.closest('tr') : null;
+
+  await showModal('确认删除', '<p style="color:var(--text-secondary);font-size:13px">确定要删除该条记录吗？此操作不可撤销。</p>',
+    `<button class="btn btn-ghost" onclick="closeModal(null)">取消</button><button class="btn btn-danger" id="confirmDelBtn">确认删除</button>`);
+  setTimeout(() => {
+    const btn = document.getElementById('confirmDelBtn');
+    if (btn) btn.onclick = () => {
+      closeModal(true);
+      /* PL方案C: GSAP spring 行删除 — 回弹收缩消失 */
+      if (row && row.isConnected) {
+        const siblings = [...row.parentElement.children];
+        const idx = siblings.indexOf(row);
+        const nextRows = siblings.slice(idx + 1);
+        if (nextRows.length) {
+          gsap.to(nextRows, { y: -row.offsetHeight, duration: 0.38, ease: 'power3.out', overwrite: 'auto' });
+        }
+        gsap.to(row, {
+          opacity: 0, x: -24, height: 0, paddingTop: 0, paddingBottom: 0,
+          duration: 0.38, ease: 'back.in(1.6)',
+          onComplete: () => {
+            Store.delete(collection, id);
+            showToast('已删除');
+            renderPage();
+          }
+        });
+      } else {
+        Store.delete(collection, id);
+        showToast('已删除');
+        renderPage();
+      }
+    };
+  }, 50);
+}
+
+function toggleCheckAll(collection, checked) {
+  document.querySelectorAll(`.chk-${collection}`).forEach(cb => { cb.checked = checked; });
+  updateBatchBtn(collection);
+}
+
+function updateBatchBtn(collection) {
+  const checked = document.querySelectorAll(`.chk-${collection}:checked`);
+  const btn = document.getElementById(`btnBatchDel_${collection}`);
+  if (btn) btn.style.display = checked.length > 0 ? 'inline-flex' : 'none';
+}
+
+async function batchDelete(collection) {
+  const checkboxes = document.querySelectorAll(`.chk-${collection}:checked`);
+  const ids = Array.from(checkboxes).map(cb => Number(cb.value));
+  if (ids.length === 0) { showToast('请先选择要删除的记录', 'error'); return; }
+  Store.deleteMany(collection, ids);
+  showToast(`已删除 ${ids.length} 条记录`);
+  renderPage();
+}
+
+/* ============================================================
+   页面渲染主函数
+   ============================================================ */
+function renderPage() {
+  const app = $('#app');
+  switch (currentPage) {
+    case 'home': app.innerHTML = renderHome(); break;
+    case 'exercise': app.innerHTML = renderExercise(); break;
+    case 'course': app.innerHTML = renderCourse(); break;
+    case 'profile': app.innerHTML = renderProfile(); break;
+  }
+  bindSubTabClicks();
+  /* PL方案C: 列表/卡片 stagger 交错入场动画 */
+  runStaggerAnimations();
+  /* 首页统计卡片轮播初始化 */
+  if (currentPage === 'home') setTimeout(initStatsCarousel, 80);
+}
+
+/* ============================================================
+   PL方案C: Stagger 交错入场（spring 弹簧物理）
+   逐行渐显，制造 "瀑布入场" 高级感
+   ============================================================ */
+function runStaggerAnimations() {
+  // 表格行 stagger
+  const rows = document.querySelectorAll('.data-table tbody tr');
+  if (rows.length) {
+    gsap.fromTo(rows, 
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.35, stagger: 0.04, ease: 'power3.out' }
+    );
+  }
+  // 面板卡片 stagger
+  const panels = document.querySelectorAll('#app > .panel, .home-grid .panel, .stat-cards .stat-card');
+  if (panels.length) {
+    gsap.fromTo(panels,
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.45, stagger: 0.06, ease: 'power3.out' }
+    );
+  }
+  // 列表项 (教练/课程)
+  const listItems = document.querySelectorAll('.list-item');
+  if (listItems.length) {
+    gsap.fromTo(listItems,
+      { opacity: 0, x: -12 },
+      { opacity: 1, x: 0, duration: 0.35, stagger: 0.05, ease: 'power3.out' }
+    );
+  }
+}
+
+/* ============================================================
+   首页
+   ============================================================ */
+function renderHome() {
+  const exCount = Store.exerciseRecords.length;
+  const todayEx = Store.exerciseRecords.filter(r => r.date === todayStr());
+  const todayCals = todayEx.reduce((s, r) => s + (Number(r.calories) || 0), 0);
+  const todayMin = todayEx.reduce((s, r) => s + (Number(r.duration) || 0), 0);
+  const courseCount = Store.privateCourses.length + Store.groupCourses.length;
+  const coachCount = Store.coaches.length;
+  const planCount = Store.trainingPlans.length;
+  const todayDiet = Store.dietRecords.filter(r => r.date === todayStr());
+  const todayDietCals = todayDiet.reduce((s, r) => s + (Number(r.calories) || 0), 0);
+  const latestBody = Store.bodyDataRecords.length > 0
+    ? Store.bodyDataRecords.reduce((a, b) => (new Date(a.date) > new Date(b.date)) ? a : b)
+    : null;
+
+  // Top coaches by rating
+  const topCoaches = [...Store.coaches].sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0)).slice(0, 3);
+
+  return `
+    <div class="page active">
+      <div class="banner">
+        <h1>Bro Fit</h1>
+        <p>轻盈有氧 · 健康每一天</p>
+      </div>
+
+      <div class="quick-entries">
+        <div class="quick-entry quick-entry-exercise" onclick="switchPage('exercise');setTimeout(()=>switchSubTab('exercise','record'),100)">
+          <div class="quick-entry-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12 7 12 13 16 15"/></svg></div>
+          <div class="quick-entry-label">运动记录</div>
+          <div class="quick-entry-desc">记录每一次挥洒汗水</div>
+          <div class="quick-entry-data"><span class="quick-entry-data-val">${todayEx.length}</span> 项 · ${todayMin} min</div>
+          <button class="quick-entry-quick-add" onclick="event.stopPropagation();openFormModal('exerciseRecords')">+ 快速记录</button>
+        </div>
+        <div class="quick-entry quick-entry-diet" onclick="switchPage('exercise');setTimeout(()=>switchSubTab('exercise','diet'),100)">
+          <div class="quick-entry-icon"><svg viewBox="0 0 24 24"><path d="M12 3v2"/><path d="M9 8a4 4 0 0 0-2 6.5C7 17 9 19 12 19s5-2 5-4.5A4 4 0 0 0 15 8c-1.5-.5-3 0-3 0z"/></svg></div>
+          <div class="quick-entry-label">饮食记录</div>
+          <div class="quick-entry-data"><span class="quick-entry-data-val">${todayDietCals}</span> kcal</div>
+        </div>
+        <div class="quick-entry quick-entry-body" onclick="switchPage('exercise');setTimeout(()=>switchSubTab('exercise','body'),100)">
+          <div class="quick-entry-icon"><svg viewBox="0 0 24 24"><rect x="3" y="13" width="4" height="7" rx="1"/><rect x="10" y="8" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg></div>
+          <div class="quick-entry-label">身体数据</div>
+          <div class="quick-entry-data">${latestBody ? `<span class="quick-entry-data-val">${latestBody.weight || '-'}</span> kg` : '<span style="color:var(--text-muted);font-size:10px">暂无数据</span>'}</div>
+        </div>
+        <div class="quick-entry quick-entry-course" onclick="switchPage('course')">
+          <div class="quick-entry-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg></div>
+          <div class="quick-entry-label">课程预约</div>
+          <div class="quick-entry-desc">${Store.coaches.length ? Store.coaches.length + ' 位教练 · ' : ''}${courseCount} 门课程可选</div>
+        </div>
+      </div>
+
+      <div class="carousel-stat-container" id="carouselStatContainer">
+        <div class="carousel-stat-track">
+          <div class="carousel-stat-slide active">
+            <div class="panel">
+              <div class="panel-title">今日运动摘要</div>
+              <div class="stats-row">
+                <div class="stat-card"><div class="stat-value">${todayCals}</div><div class="stat-label">消耗(千卡)</div></div>
+                <div class="stat-card"><div class="stat-value">${todayMin}</div><div class="stat-label">运动(分钟)</div></div>
+                <div class="stat-card"><div class="stat-value">${todayEx.length}</div><div class="stat-label">运动次数</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="carousel-stat-slide">
+            <div class="panel">
+              <div class="panel-title">数据概览</div>
+              <div class="stats-row">
+                <div class="stat-card"><div class="stat-value">${exCount}</div><div class="stat-label">总运动记录</div></div>
+                <div class="stat-card"><div class="stat-value">${courseCount}</div><div class="stat-label">可选课程</div></div>
+                <div class="stat-card"><div class="stat-value">${planCount}</div><div class="stat-label">训练计划</div></div>
+              </div>
+            </div>
+          </div>
+          ${Store.privateCourses.length + Store.groupCourses.length > 0 ? `
+          <div class="carousel-stat-slide">
+            <div class="panel">
+              <div class="panel-title">推荐课程</div>
+              <div style="display:flex;gap:10px;overflow-x:auto">
+                ${[...Store.privateCourses, ...Store.groupCourses].slice(0, 4).map(c => `
+                  <div style="min-width:140px;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;cursor:pointer" onclick="switchPage('course')">
+                    <div style="font-size:13px;font-weight:600">${c.name || c.courseName || '课程'}</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${c.coachName || c.coach || '-'}</div>
+                    ${c.price ? '<div style="font-size:12px;color:var(--accent);margin-top:6px">¥' + c.price + '</div>' : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>` : ''}
+        </div>
+        <button class="carousel-stat-btn carousel-stat-prev" aria-label="上一页">&#10094;</button>
+        <button class="carousel-stat-btn carousel-stat-next" aria-label="下一页">&#10095;</button>
+        <div class="carousel-stat-indicators">
+          <span class="carousel-stat-indicator active" data-index="0"></span>
+          <span class="carousel-stat-indicator" data-index="1"></span>
+          ${Store.privateCourses.length + Store.groupCourses.length > 0 ? '<span class="carousel-stat-indicator" data-index="2"></span>' : ''}
+        </div>
+      </div>
+
+      ${topCoaches.length > 0 ? `
+      <div class="panel" style="margin-bottom:12px">
+        <div class="panel-title">教练 Top ${topCoaches.length}</div>
+        ${topCoaches.map((c, i) => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i < topCoaches.length-1 ? 'border-bottom:1px solid rgba(255,255,255,0.03)' : ''}">
+            <span style="font-size:16px;font-weight:700;color:var(--accent);min-width:24px">#${i+1}</span>
+            <span style="flex:1;font-size:13px">${c.name}</span>
+            <span class="badge badge-green">${c.specialties || '综合'}</span>
+            <span style="font-size:11px;color:var(--text-muted)">⭐ ${c.rating || '-'}</span>
+            <span style="font-size:11px;color:var(--text-muted)">${c.studentCount || 0}学员</span>
+          </div>
+        `).join('')}
+        ${Store.coaches.length > 3 ? `<div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="switchPage('course');setTimeout(()=>switchSubTab('course','coach'),100)">查看完整榜单 →</button></div>` : ''}
+      </div>` : ''}
+    </div>
+  `;
+}
+
+/* ============================================================
+   运动模块
+   ============================================================ */
+function renderExercise() {
+  if (!currentSubTab.exercise) currentSubTab.exercise = { active: 'record' };
+  const active = currentSubTab.exercise.active || 'record';
+
+  return `
+    <div class="page active">
+      <h2 style="font-size:18px;margin-bottom:14px;font-weight:600">运动</h2>
+      <div class="sub-tabs">
+        <button class="sub-tab ${active==='record'?'active':''}" onclick="switchSubTab('exercise','record')">运动记录</button>
+        <button class="sub-tab ${active==='diet'?'active':''}" onclick="switchSubTab('exercise','diet')">饮食记录</button>
+        <button class="sub-tab ${active==='body'?'active':''}" onclick="switchSubTab('exercise','body')">身体数据</button>
+        <button class="sub-tab ${active==='daily'?'active':''}" onclick="switchSubTab('exercise','daily')">每日计划</button>
+      </div>
+      <div class="sub-page ${active==='record'?'active':''}">${renderExerciseRecords()}</div>
+      <div class="sub-page ${active==='diet'?'active':''}">${renderDietRecords()}</div>
+      <div class="sub-page ${active==='body'?'active':''}">${renderBodyData()}</div>
+      <div class="sub-page ${active==='daily'?'active':''}">${renderDailyPlans()}</div>
+    </div>
+  `;
+}
+
+function renderExerciseRecords() {
+  const extraHeader = `<div style="margin-bottom:12px">
+    <div class="panel" style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:28px">🏃</span>
+      <div style="flex:1"><div style="font-size:14px;font-weight:600">开始运动计时</div><div style="font-size:11px;color:var(--text-muted)">记录每一次挥洒汗水</div></div>
+      <button class="btn btn-primary" onclick="openFormModal('exerciseRecords')">+ 手动录入</button>
+    </div>
+  </div>`;
+
+  return renderCRUDPage({
+    collection: 'exerciseRecords', title: '运动记录', parentPage: 'exercise', subTab: 'record', extraHeader,
+    columns: [
+      { label: '运动类型', field: 'type' },
+      { label: '时长(分钟)', field: 'duration' },
+      { label: '消耗(千卡)', field: 'calories' },
+      { label: '日期', field: 'date' },
+      { label: '备注', field: 'note', render: v => v || '-' }
+    ]
+  });
+}
+
+function renderDietRecords() {
+  return renderCRUDPage({
+    collection: 'dietRecords', title: '饮食记录',
+    columns: [
+      { label: '餐次', field: 'mealType' },
+      { label: '食物', field: 'foodName' },
+      { label: '热量(千卡)', field: 'calories' },
+      { label: '日期', field: 'date' },
+      { label: '备注', field: 'note', render: v => v || '-' }
+    ]
+  });
+}
+
+function renderBodyData() {
+  return renderCRUDPage({
+    collection: 'bodyDataRecords', title: '身体数据',
+    columns: [
+      { label: '日期', field: 'date' },
+      { label: '体重(kg)', field: 'weight' },
+      { label: '腰围(cm)', field: 'waist', render: v => v || '-' },
+      { label: 'BMI', field: 'bmi', render: v => { if (v) return v; const r = window._bmiTemp; return r || '-'; } },
+      { label: '体脂率(%)', field: 'bodyFat', render: v => { if (v) return v + '%'; const r = window._fatTemp; return r || '-'; } }
+    ]
+  });
+}
+
+function renderDailyPlans() {
+  return renderCRUDPage({
+    collection: 'dailyPlans', title: '每日训练计划',
+    columns: [
+      { label: '星期', field: 'dayOfWeek' },
+      { label: '训练部位', field: 'targetMuscle' },
+      { label: '训练内容', field: 'exercises', render: v => v && v.length > 30 ? v.slice(0,30) + '...' : (v || '-') },
+      { label: '预计时长(分)', field: 'duration' }
+    ]
+  });
+}
+
+/* ============================================================
+   课程模块
+   ============================================================ */
+function renderCourse() {
+  if (!currentSubTab.course) currentSubTab.course = { active: 'private' };
+  const active = currentSubTab.course.active || 'private';
+
+  return `
+    <div class="page active">
+      <h2 style="font-size:18px;margin-bottom:14px;font-weight:600">课程</h2>
+      <div class="sub-tabs">
+        <button class="sub-tab ${active==='private'?'active':''}" onclick="switchSubTab('course','private')">私教课</button>
+        <button class="sub-tab ${active==='group'?'active':''}" onclick="switchSubTab('course','group')">团课</button>
+        <button class="sub-tab ${active==='coach'?'active':''}" onclick="switchSubTab('course','coach')">教练</button>
+        <button class="sub-tab ${active==='plan'?'active':''}" onclick="switchSubTab('course','plan')">训练计划</button>
+      </div>
+      <div class="sub-page ${active==='private'?'active':''}">${renderCRUDPage({ collection:'privateCourses', title:'私教课', columns:[
+        {label:'课程名称', field:'name'}, {label:'教练', field:'coachName'},
+        {label:'价格(元)', field:'price'}, {label:'时长(分钟)', field:'duration'},
+        {label:'简介', field:'description', render:v=>v||'-'}
+      ]})}</div>
+      <div class="sub-page ${active==='group'?'active':''}">${renderCRUDPage({ collection:'groupCourses', title:'团课', columns:[
+        {label:'课程名称', field:'name'}, {label:'类型', field:'courseType'},
+        {label:'教练', field:'coachName'}, {label:'时间', field:'time'},
+        {label:'上限人数', field:'maxStudents'}
+      ]})}</div>
+      <div class="sub-page ${active==='coach'?'active':''}">${renderCRUDPage({ collection:'coaches', title:'教练', columns:[
+        {label:'姓名', field:'name'}, {label:'擅长领域', field:'specialties'},
+        {label:'评分', field:'rating', render:v=>v?`⭐ ${v}`:'-'},
+        {label:'学员数', field:'studentCount'}
+      ]})}</div>
+      <div class="sub-page ${active==='plan'?'active':''}">${renderCRUDPage({ collection:'trainingPlans', title:'训练计划', columns:[
+        {label:'计划名称', field:'name'}, {label:'类型', field:'planType'},
+        {label:'目标', field:'target'}, {label:'周期(天)', field:'days'},
+        {label:'描述', field:'description', render:v=>v||'-'}
+      ]})}</div>
+    </div>
+  `;
+}
+
+/* ============================================================
+   个人中心
+   ============================================================ */
+function renderProfile() {
+  const exCount = Store.exerciseRecords.length;
+  const totalMin = Store.exerciseRecords.reduce((s, r) => s + (Number(r.duration) || 0), 0);
+  const totalCals = Store.exerciseRecords.reduce((s, r) => s + (Number(r.calories) || 0), 0);
+  const coachCount = Store.coaches.length;
+  const resCount = Store.reservations.length;
+  const bodyCount = Store.bodyDataRecords.length;
+  const profile = Store.userProfile;
+
+  return `
+    <div class="page active">
+      <div class="panel" style="text-align:center;padding:24px;margin-bottom:16px;cursor:pointer" onclick="openProfileEditor()">
+        <div style="font-size:48px;margin-bottom:10px;transition:transform var(--dur) var(--ease)" id="profileAvatar">${profile.avatar.startsWith('data:') ? `<img src="${profile.avatar}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--border)" />` : `<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity:0.35"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>`}</div>
+        <div style="font-size:16px;font-weight:600" id="profileName">${profile.nickname}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px">点击此处编辑个人资料</div>
+      </div>
+
+      <div class="panel" style="margin-bottom:12px">
+        <div class="panel-title">运动统计</div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-value">${exCount}</div><div class="stat-label">总记录数</div></div>
+          <div class="stat-card"><div class="stat-value">${totalMin}</div><div class="stat-label">总时长(min)</div></div>
+          <div class="stat-card"><div class="stat-value">${totalCals}</div><div class="stat-label">总消耗(kcal)</div></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:12px">
+        <div class="panel-title">快捷入口</div>
+        <div style="display:flex;flex-direction:column;gap:1px">
+          <button class="btn btn-ghost btn-block" style="justify-content:flex-start;border:none;padding:12px 8px" onclick="switchPage('exercise');setTimeout(()=>switchSubTab('exercise','body'),100)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;opacity:0.6"><rect x="3" y="13" width="4" height="7" rx="1"/><rect x="10" y="8" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>&nbsp; 身体数据记录 (${bodyCount}条)
+          </button>
+          <button class="btn btn-ghost btn-block" style="justify-content:flex-start;border:none;padding:12px 8px" onclick="switchPage('course')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;opacity:0.6"><circle cx="12" cy="7" r="4"/><path d="M5.5 21c0-4 4.5-7 6.5-7s6.5 3 6.5 7"/></svg>&nbsp; 可选教练 (${coachCount}位)
+          </button>
+          <button class="btn btn-ghost btn-block" style="justify-content:flex-start;border:none;padding:12px 8px" onclick="switchPage('course');setTimeout(()=>switchSubTab('course','plan'),100)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;opacity:0.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>&nbsp; 训练计划 (${Store.trainingPlans.length}个)
+          </button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">系统信息</div>
+        <div style="font-size:12px;color:var(--text-muted)">
+          <div>版本: 1.0.0 MVP</div>
+          <div>数据存储: 浏览器本地存储</div>
+          <div>刷新页面数据不丢失</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function openProfileEditor() {
+  const profile = Store.userProfile;
+  const isCustomImg = profile.avatar.startsWith('data:');
+  const avatarOptions = ['🧑','👨','👩','🏃','🏋️','💪','🏃‍♂️','🏃‍♀️','🚴','🏊','🧘','🤸','⚡','🔥','⭐','🦾'];
+  const avatarGrid = avatarOptions.map(a =>
+    `<button style="font-size:28px;padding:8px;cursor:pointer;background:${!isCustomImg && profile.avatar===a?'var(--accent-dim)':'transparent'};border:1px solid ${!isCustomImg && profile.avatar===a?'var(--border-focus)':'transparent'};border-radius:var(--radius);transition:all var(--dur) var(--ease)" onclick="selectAvatar('${a}')" id="avt_${a}">${a}</button>`
+  ).join('');
+
+  const html = `
+    <div class="form-group">
+      <label class="form-label">自定义图片</label>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        ${isCustomImg ? `<img src="${profile.avatar}" style="width:56px;height:56px;border-radius:var(--radius);object-fit:cover;border:1px solid var(--border)" id="customPreview" />` : `<div style="width:56px;height:56px;border-radius:var(--radius);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px" id="customPreview">无</div>`}
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('avatarFileInput').click()">选择图片</button>
+        ${isCustomImg ? `<button class="btn btn-ghost btn-sm" onclick="clearCustomAvatar()" style="color:var(--danger)" id="clearCustomBtn">清除</button>` : ''}
+      </div>
+      <input type="file" accept="image/*" id="avatarFileInput" style="display:none" onchange="handleAvatarUpload(this)">
+      <div style="font-size:10px;color:var(--text-muted)">支持 jpg / png / webp，不超过 2MB</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">或选择系统头像</label>
+      <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:16px" id="avatarGrid">${avatarGrid}</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">昵称 <span style="color:var(--danger)">*</span></label>
+      <input name="nickname" class="form-input" value="${profile.nickname}" placeholder="请输入昵称" id="nicknameInput">
+      <span class="form-error" data-error="nickname"></span>
+    </div>
+  `;
+
+  window._selectedAvatar = profile.avatar;
+
+  const footer = `<button class="btn btn-ghost" onclick="closeModal(null)">取消</button>
+    <button class="btn btn-primary" onclick="saveProfile()">保存</button>`;
+
+  await showModal('编辑个人资料', html, footer);
+  delete window._selectedAvatar;
+}
+
+function handleAvatarUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { showToast('图片大小不能超过 2MB', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    window._selectedAvatar = dataUrl;
+    const preview = document.getElementById('customPreview');
+    if (preview) {
+      preview.outerHTML = `<img src="${dataUrl}" style="width:56px;height:56px;border-radius:var(--radius);object-fit:cover;border:1px solid var(--border)" id="customPreview" />`;
+    }
+    document.querySelectorAll('#avatarGrid button').forEach(btn => {
+      btn.style.background = 'transparent'; btn.style.borderColor = 'transparent';
+    });
+    if (!document.getElementById('clearCustomBtn')) {
+      const parentDiv = document.getElementById('customPreview').parentElement;
+      const uploadBtn = parentDiv.querySelector('.btn-ghost');
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'btn btn-ghost btn-sm';
+      clearBtn.id = 'clearCustomBtn';
+      clearBtn.style.color = 'var(--danger)';
+      clearBtn.textContent = '清除';
+      clearBtn.onclick = clearCustomAvatar;
+      uploadBtn.insertAdjacentElement('afterend', clearBtn);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearCustomAvatar() {
+  window._selectedAvatar = '🧑';
+  const preview = document.getElementById('customPreview');
+  if (preview) {
+    preview.outerHTML = `<div style="width:56px;height:56px;border-radius:var(--radius);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px" id="customPreview">无</div>`;
+  }
+  document.querySelectorAll('#avatarGrid button').forEach((btn, i) => {
+    const isSelected = i === 0;
+    btn.style.background = isSelected ? 'var(--accent-dim)' : 'transparent';
+    btn.style.borderColor = isSelected ? 'var(--border-focus)' : 'transparent';
+  });
+  const clearBtn = document.getElementById('clearCustomBtn');
+  if (clearBtn) clearBtn.remove();
+}
+
+function selectAvatar(emoji) {
+  window._selectedAvatar = emoji;
+  const preview = document.getElementById('customPreview');
+  if (preview && preview.tagName === 'IMG') {
+    preview.outerHTML = `<div style="width:56px;height:56px;border-radius:var(--radius);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px" id="customPreview">无</div>`;
+  }
+  const clearBtn = document.getElementById('clearCustomBtn');
+  if (clearBtn) clearBtn.remove();
+  document.querySelectorAll('#avatarGrid button').forEach(btn => {
+    const isSelected = btn.textContent.trim() === emoji;
+    btn.style.background = isSelected ? 'var(--accent-dim)' : 'transparent';
+    btn.style.borderColor = isSelected ? 'var(--border-focus)' : 'transparent';
+  });
+}
+
+function saveProfile() {
+  const nickname = document.getElementById('nicknameInput')?.value?.trim();
+  if (!nickname) {
+    const errEl = document.querySelector('[data-error="nickname"]');
+    if (errEl) { errEl.textContent = '昵称不能为空'; errEl.classList.add('show'); }
+    return;
+  }
+  Store.userProfile.nickname = nickname;
+  Store.userProfile.avatar = window._selectedAvatar || Store.userProfile.avatar;
+  Store.save();
+  showToast('个人资料已更新');
+  closeModal(true);
+  renderPage();
+}
+
+function bindSubTabClicks() {
+  // Sub-tab clicks are inline onclick, no additional binding needed
+}
+
+/* ============================================================
+   表单配置（字段 + 校验规则）
+   ============================================================ */
+const FORM_CONFIGS = {
+  exerciseRecords: {
+    title: '运动记录',
+    fields: [
+      { name:'type', label:'运动类型', type:'select', required:true, options:[
+        {value:'', label:'请选择运动类型'},{value:'跑步', label:'跑步'},{value:'骑行', label:'骑行'},
+        {value:'游泳', label:'游泳'},{value:'力量训练', label:'力量训练'},{value:'瑜伽', label:'瑜伽'},
+        {value:'跳绳', label:'跳绳'},{value:'HIIT', label:'HIIT'},{value:'其他', label:'其他'}
+      ]},
+      { name:'duration', label:'时长（分钟）', type:'number', required:true, placeholder:'请输入运动时长' },
+      { name:'calories', label:'消耗（千卡）', type:'number', required:true, placeholder:'请输入消耗热量' },
+      { name:'date', label:'日期', type:'date', required:true },
+      { name:'note', label:'备注', type:'text', placeholder:'可选备注信息' }
+    ],
+    rules: {
+      type: { required:true, requiredMsg:'请选择运动类型' },
+      duration: { required:true, requiredMsg:'请输入运动时长', min:1, minMsg:'时长至少1分钟' },
+      calories: { required:true, requiredMsg:'请输入消耗热量', min:1, minMsg:'消耗至少1千卡' },
+      date: { required:true, requiredMsg:'请选择日期' }
+    }
+  },
+  dietRecords: {
+    title: '饮食记录',
+    fields: [
+      { name:'mealType', label:'餐次', type:'select', required:true, options:[
+        {value:'', label:'请选择餐次'},{value:'早餐', label:'早餐'},{value:'午餐', label:'午餐'},
+        {value:'晚餐', label:'晚餐'},{value:'加餐', label:'加餐'}
+      ]},
+      { name:'foodName', label:'食物名称', type:'text', required:true, placeholder:'请输入食物名称' },
+      { name:'calories', label:'热量（千卡）', type:'number', required:true, placeholder:'请输入估算热量' },
+      { name:'date', label:'日期', type:'date', required:true },
+      { name:'note', label:'备注', type:'text', placeholder:'可选备注' }
+    ],
+    rules: {
+      mealType: { required:true, requiredMsg:'请选择餐次' },
+      foodName: { required:true, requiredMsg:'请输入食物名称' },
+      calories: { required:true, requiredMsg:'请输入热量', min:1, minMsg:'热量至少1千卡' },
+      date: { required:true, requiredMsg:'请选择日期' }
+    }
+  },
+  bodyDataRecords: {
+    title: '身体数据',
+    fields: [
+      { name:'date', label:'测量日期', type:'date', required:true },
+      { name:'weight', label:'体重（kg）', type:'number', required:true, placeholder:'请输入体重' },
+      { name:'height', label:'身高（cm）', type:'number', placeholder:'用于计算BMI' },
+      { name:'waist', label:'腰围（cm）', type:'number', placeholder:'用于计算体脂率' },
+      { name:'hip', label:'臀围（cm）', type:'number', placeholder:'用于计算体脂率' },
+      { name:'neck', label:'颈围（cm）', type:'number', placeholder:'用于体脂率（美国海军法）' },
+      { name:'chest', label:'胸围（cm）', type:'number', placeholder:'可选' },
+      { name:'arm', label:'臂围（cm）', type:'number', placeholder:'可选' },
+      { name:'leg', label:'腿围（cm）', type:'number', placeholder:'可选' }
+    ],
+    rules: {
+      date: { required:true, requiredMsg:'请选择日期' },
+      weight: { required:true, requiredMsg:'请输入体重', min:20, minMsg:'体重不能小于20kg', max:300, maxMsg:'体重不能大于300kg' }
+    },
+    // 提交后处理：自动计算 BMI 和体脂率
+    onBeforeSubmit(data) {
+      const w = parseFloat(data.weight);
+      const h = data.height ? parseFloat(data.height) / 100 : null;
+      const waist = data.waist ? parseFloat(data.waist) : null;
+      const hip = data.hip ? parseFloat(data.hip) : null;
+      const neck = data.neck ? parseFloat(data.neck) : null;
+
+      // BMI = 体重 / 身高^2
+      if (w && h && h > 0) {
+        data.bmi = (w / (h * h)).toFixed(1);
+      }
+
+      // 体脂率（美国海军法）：男性 / 女性通用简化版
+      // 男性: 86.010 * log10(waist - neck) - 70.041 * log10(height_cm) + 36.76
+      // 女性: 163.205 * log10(waist + hip - neck) - 97.684 * log10(height_cm) - 78.387
+      if (waist && neck && data.height && waist > neck) {
+        const hCm = parseFloat(data.height);
+        if (hip) {
+          // 女性公式（有臀围数据时优先使用）
+          const v = waist + hip - neck;
+          if (v > 0) {
+            data.bodyFat = (163.205 * Math.log10(v) - 97.684 * Math.log10(hCm) - 78.387).toFixed(1);
+          }
+        } else {
+          // 男性公式
+          data.bodyFat = (86.010 * Math.log10(waist - neck) - 70.041 * Math.log10(hCm) + 36.76).toFixed(1);
+        }
+        // 合理性校验
+        if (parseFloat(data.bodyFat) < 2 || parseFloat(data.bodyFat) > 60) {
+          data.bodyFat = null;
+        }
+      } else if (w && h && h > 0) {
+        // 无围度数据时使用 BMI 推算法：体脂率 ≈ 1.2 * BMI + 0.23 * 年龄 - 5.4（成年男性，年龄默认30）
+        data.bodyFat = (1.2 * parseFloat(data.bmi) + 0.23 * 30 - 5.4).toFixed(1);
+        if (parseFloat(data.bodyFat) < 2 || parseFloat(data.bodyFat) > 60) data.bodyFat = null;
+      }
+
+      return data;
+    }
+  },
+  privateCourses: {
+    title: '私教课',
+    fields: [
+      { name:'name', label:'课程名称', type:'text', required:true, placeholder:'请输入课程名称' },
+      { name:'coachName', label:'教练姓名', type:'text', required:true, placeholder:'请输入教练姓名' },
+      { name:'price', label:'价格（元）', type:'number', required:true, placeholder:'请输入价格' },
+      { name:'duration', label:'时长（分钟）', type:'number', required:true, placeholder:'请输入课程时长' },
+      { name:'description', label:'课程简介', type:'textarea', placeholder:'请输入课程简介' }
+    ],
+    rules: {
+      name: { required:true, requiredMsg:'请输入课程名称' },
+      coachName: { required:true, requiredMsg:'请输入教练姓名' },
+      price: { required:true, requiredMsg:'请输入价格', min:0, minMsg:'价格不能为负' },
+      duration: { required:true, requiredMsg:'请输入时长', min:1, minMsg:'时长至少1分钟' }
+    }
+  },
+  groupCourses: {
+    title: '团课',
+    fields: [
+      { name:'name', label:'课程名称', type:'text', required:true, placeholder:'请输入课程名称' },
+      { name:'courseType', label:'课程类型', type:'select', required:true, options:[
+        {value:'', label:'请选择类型'},{value:'有氧操', label:'有氧操'},{value:'瑜伽', label:'瑜伽'},
+        {value:'动感单车', label:'动感单车'},{value:'搏击操', label:'搏击操'},{value:'普拉提', label:'普拉提'},
+        {value:'舞蹈', label:'舞蹈'},{value:'其他', label:'其他'}
+      ]},
+      { name:'coachName', label:'教练姓名', type:'text', required:true, placeholder:'请输入教练姓名' },
+      { name:'time', label:'上课时间', type:'text', required:true, placeholder:'如：每周一三五 19:00' },
+      { name:'maxStudents', label:'人数上限', type:'number', required:true, placeholder:'请输入人数上限' }
+    ],
+    rules: {
+      name: { required:true, requiredMsg:'请输入课程名称' },
+      courseType: { required:true, requiredMsg:'请选择课程类型' },
+      coachName: { required:true, requiredMsg:'请输入教练姓名' },
+      time: { required:true, requiredMsg:'请输入上课时间' },
+      maxStudents: { required:true, requiredMsg:'请输入人数上限', min:1, minMsg:'至少1人' }
+    }
+  },
+  coaches: {
+    title: '教练',
+    fields: [
+      { name:'name', label:'姓名', type:'text', required:true, placeholder:'请输入教练姓名' },
+      { name:'specialties', label:'擅长领域', type:'text', required:true, placeholder:'如：减脂、增肌、瑜伽、拳击' },
+      { name:'rating', label:'评分（0-5）', type:'number', placeholder:'请输入评分' },
+      { name:'studentCount', label:'学员数', type:'number', placeholder:'请输入学员数' }
+    ],
+    rules: {
+      name: { required:true, requiredMsg:'请输入姓名' },
+      specialties: { required:true, requiredMsg:'请输入擅长领域' }
+    }
+  },
+  trainingPlans: {
+    title: '训练计划',
+    fields: [
+      { name:'name', label:'计划名称', type:'text', required:true, placeholder:'请输入计划名称' },
+      { name:'planType', label:'计划类型', type:'select', required:true, options:[
+        {value:'', label:'请选择类型'},{value:'减脂', label:'减脂'},{value:'增肌', label:'增肌'},
+        {value:'塑形', label:'塑形'},{value:'体能提升', label:'体能提升'},{value:'康复', label:'康复'},
+        {value:'其他', label:'其他'}
+      ]},
+      { name:'target', label:'目标描述', type:'text', required:true, placeholder:'如：3个月减重5kg' },
+      { name:'days', label:'周期（天）', type:'number', required:true, placeholder:'如：90' },
+      { name:'description', label:'详细描述', type:'textarea', placeholder:'请输入训练计划详细内容' }
+    ],
+    rules: {
+      name: { required:true, requiredMsg:'请输入计划名称' },
+      planType: { required:true, requiredMsg:'请选择计划类型' },
+      target: { required:true, requiredMsg:'请输入目标描述' },
+      days: { required:true, requiredMsg:'请输入周期天数', min:1, minMsg:'至少1天' }
+    }
+  },
+  dailyPlans: {
+    title: '每日训练计划',
+    fields: [
+      { name:'dayOfWeek', label:'星期', type:'select', required:true, options:[
+        {value:'', label:'请选择星期'},{value:'周一', label:'周一'},{value:'周二', label:'周二'},
+        {value:'周三', label:'周三'},{value:'周四', label:'周四'},{value:'周五', label:'周五'},
+        {value:'周六', label:'周六'},{value:'周日', label:'周日'}
+      ]},
+      { name:'targetMuscle', label:'训练部位', type:'select', required:true, options:[
+        {value:'', label:'请选择训练部位'},{value:'胸部', label:'胸部'},{value:'背部', label:'背部'},
+        {value:'肩部', label:'肩部'},{value:'手臂', label:'手臂'},{value:'腿部', label:'腿部'},
+        {value:'核心', label:'核心'},{value:'全身', label:'全身'},{value:'有氧', label:'有氧'},
+        {value:'休息日', label:'休息日'}
+      ]},
+      { name:'exercises', label:'训练内容', type:'textarea', required:true, placeholder:'请输入具体训练动作，如：杠铃卧推 4组×10次、哑铃飞鸟 3组×12次' },
+      { name:'duration', label:'预计时长（分钟）', type:'number', required:true, placeholder:'请输入预计时长' },
+      { name:'note', label:'备注', type:'text', placeholder:'如：注意热身、佩戴护具等' }
+    ],
+    rules: {
+      dayOfWeek: { required:true, requiredMsg:'请选择星期' },
+      targetMuscle: { required:true, requiredMsg:'请选择训练部位' },
+      exercises: { required:true, requiredMsg:'请输入训练内容' },
+      duration: { required:true, requiredMsg:'请输入预计时长', min:1, minMsg:'时长至少1分钟' }
+    }
+  }
+};
+
+/* ============================================================
+   submitForm — 支持身体数据自动计算 BMI / 体脂率
+   ============================================================ */
+async function submitForm(collection, editId) {
+  const config = FORM_CONFIGS[collection];
+  if (!config) return;
+  const data = getFormData('.modal-body');
+  if (!validateForm(config.rules, data)) return;
+
+  // 身体数据：自动计算 BMI 和体脂率
+  if (collection === 'bodyDataRecords' && config.onBeforeSubmit) {
+    config.onBeforeSubmit(data);
+  }
+
+  if (editId !== null) {
+    Store.update(collection, editId, data);
+    showToast('修改成功');
+  } else {
+    Store.add(collection, data);
+    showToast('添加成功');
+  }
+  closeModal(true);
+  renderPage();
+};
+
+/* ============================================================
+   PL方案C: 按钮 GSAP spring 微交互（全局事件委托）
+   替代 CSS transition，提供 spring 物理反馈
+   覆盖 .btn / .nav-item / .sub-tab / .quick-entry / .quick-entry-quick-add
+   ============================================================ */
+(function initButtonSprings() {
+  document.addEventListener('mouseenter', (e) => {
+    const el = e.target.closest('.btn, .nav-item, .sub-tab, .quick-entry, .quick-entry-quick-add');
+    if (!el || el.disabled) return;
+    gsap.to(el, { scale: 1.03, duration: 0.28, ease: 'back.out(1.4)', overwrite: 'auto' });
+  }, true);
+
+  document.addEventListener('mouseleave', (e) => {
+    const el = e.target.closest('.btn, .nav-item, .sub-tab, .quick-entry, .quick-entry-quick-add');
+    if (!el || el.disabled) return;
+    gsap.to(el, { scale: 1, duration: 0.35, ease: 'back.out(1.2)', overwrite: 'auto' });
+  }, true);
+
+  document.addEventListener('mousedown', (e) => {
+    const el = e.target.closest('.btn, .nav-item, .sub-tab, .quick-entry, .quick-entry-quick-add');
+    if (!el || el.disabled) return;
+    gsap.to(el, { scale: 0.96, duration: 0.1, ease: 'power2.in', overwrite: 'auto' });
+  }, true);
+
+  document.addEventListener('mouseup', (e) => {
+    const el = e.target.closest('.btn, .nav-item, .sub-tab, .quick-entry, .quick-entry-quick-add');
+    if (!el || el.disabled) return;
+    gsap.to(el, { scale: 1.03, duration: 0.2, ease: 'back.out(1.5)', overwrite: 'auto' });
+    gsap.to(el, { scale: 1, duration: 0.3, ease: 'back.out(1.2)', delay: 0.2, overwrite: 'auto' });
+  }, true);
+})();
+
+/* ============================================================
+   首页统计卡片淡入轮播（原生 JS + GSAP）
+   - 纯 opacity 淡入淡出，无位移滑动
+   - 4s 自动切换，hover 暂停，离开恢复
+   - 左右半透明按钮 + 青绿主题色指示器
+   ============================================================ */
+function initStatsCarousel() {
+  const container = document.getElementById('carouselStatContainer');
+  if (!container) return;
+
+  const slides = container.querySelectorAll('.carousel-stat-slide');
+  const indicators = container.querySelectorAll('.carousel-stat-indicator');
+  const prevBtn = container.querySelector('.carousel-stat-prev');
+  const nextBtn = container.querySelector('.carousel-stat-next');
+  if (slides.length < 2) return;
+
+  let currentIdx = 0;
+  let timer = null;
+  let isPaused = false;
+  const INTERVAL = 4000;       // 4s 自动切换
+  const DURATION = 0.4;        // 切换时长 0.4s
+  const EASE = 'power3.inOut'; // 匹配全站 GSAP spring 缓动
+
+  function goTo(idx) {
+    if (idx === currentIdx) return;
+    const oldSlide = slides[currentIdx];
+    const newSlide = slides[idx];
+    const oldDot = indicators[currentIdx];
+    const newDot = indicators[idx];
+
+    // 旧 slide 淡出
+    gsap.to(oldSlide, { opacity: 0, duration: DURATION, ease: EASE, overwrite: 'auto' });
+    oldSlide.classList.remove('active');
+    oldDot.classList.remove('active');
+
+    // 新 slide 淡入
+    gsap.to(newSlide, { opacity: 1, duration: DURATION, ease: EASE, overwrite: 'auto' });
+    newSlide.classList.add('active');
+    newDot.classList.add('active');
+
+    currentIdx = idx;
+  }
+
+  function next() {
+    goTo((currentIdx + 1) % slides.length);
+  }
+
+  function prev() {
+    goTo((currentIdx - 1 + slides.length) % slides.length);
+  }
+
+  function startAuto() {
+    stopAuto();
+    timer = setInterval(next, INTERVAL);
+  }
+
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  // 事件绑定
+  if (prevBtn) prevBtn.addEventListener('click', () => { prev(); startAuto(); });
+  if (nextBtn) nextBtn.addEventListener('click', () => { next(); startAuto(); });
+
+  indicators.forEach(dot => {
+    dot.addEventListener('click', () => {
+      const idx = parseInt(dot.getAttribute('data-index'), 10);
+      goTo(idx);
+      startAuto();
+    });
+  });
+
+  // hover 暂停 / 离开恢复
+  container.addEventListener('mouseenter', () => { isPaused = true; stopAuto(); });
+  container.addEventListener('mouseleave', () => { isPaused = false; startAuto(); });
+
+  // 启动自动轮播
+  startAuto();
+}
+
+/* ============================================================
+   初始化
+   ============================================================ */
+renderPage();
+</script>
+</body>
+</html>

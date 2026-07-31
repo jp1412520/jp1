@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bro Fit - 登录</title>
+<!-- GSAP 核心库（仅基础，无额外插件） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+/* ============================================================
+   CSS Reset
+   ============================================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ============================================================
+   可调设计变量（颜色/尺寸统一管理）
+   ============================================================ */
+:root {
+  --bg-deep:     #080A0D;    /* 深色基底（与 index.html 统一） */
+  --bg-card:     #111518;    /* 卡片背景 */
+  --bg-input:    rgba(255,255,255,0.05); /* 输入框背景 */
+  --text:        #EDF1F4;    /* 主文字 */
+  --text-muted:  #6B7280;    /* 次要文字 */
+  --accent:      #60d8a8;    /* 品牌薄荷青绿（唯一强调色） */
+  --accent-hover:#50c896;    /* 悬停加深 */
+  --accent-dim:  rgba(96,216,168,0.10); /* 低透明背景 */
+  --border:      rgba(96,216,168,0.10); /* 边框 */
+  --border-focus: rgba(96,216,168,0.42);   /* 聚焦边框 */
+  --danger:      #F87171;    /* 错误提示 */
+  --radius:      8px;        /* 统一圆角 */
+  --shadow:      0 2px 8px rgba(0,0,0,0.32), 0 0 0 1px rgba(0,0,0,0.10); /* 柔和阴影 */
+  --shadow-modal: 0 20px 56px rgba(0,0,0,0.55);
+}
+
+/* ============================================================
+   全局
+   ============================================================ */
+html, body {
+  width: 100%; height: 100vh;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ============================================================
+   全屏视频背景层（覆盖整个视口，位于所有内容之下）
+   ============================================================ */
+.bg-video-layer {
+  position: fixed; inset: 0;
+  z-index: 0;
+}
+
+/* 背景视频（替换 src 即可更换） */
+.bg-video-layer .bg-video {
+  position: absolute;
+  top: 50%; left: 50%;
+  min-width: 100%; min-height: 100%;
+  width: auto; height: auto;
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  pointer-events: none; /* 禁止鼠标交互 */
+}
+/* 视频加载失败时的纯色回退 */
+.bg-video-layer .bg-video-fallback {
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #0A0F12 0%, #0D1418 40%, #0A1014 100%);
+}
+
+/* ============================================================
+   5:5 左右分栏全屏布局（z-index 高于视频）
+   ============================================================ */
+.login-container {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%; height: 100vh;
+}
+
+/* ---- 左侧：50% 透明区域（透出下方视频） ---- */
+.login-left {
+  position: relative;
+  width: 50%; height: 100vh;
+  overflow: hidden;
+  flex-shrink: 0;
+  /* 无背景色，透出全屏视频 */
+}
+
+/* 超轻渐变蒙版：极轻微压暗，保持左右视频观感统一 */
+.login-left .overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10,12,14,0.15) 0%,
+    rgba(10,12,14,0.05) 50%,
+    rgba(10,12,14,0.25) 100%
+  );
+}
+
+/* 左下角品牌标语 */
+.login-left .brand-tagline {
+  position: absolute;
+  left: 48px; bottom: 48px;
+  z-index: 2;
+}
+
+.login-left .brand-tagline h1 {
+  font-size: 28px; font-weight: 700;
+  letter-spacing: 3px;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.6);
+}
+
+.login-left .brand-tagline p {
+  margin-top: 8px;
+  font-size: 14px; letter-spacing: 1px;
+  color: rgba(255,255,255,0.7);
+  text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+}
+
+/* ---- 右侧：50% 登录表单区（透明，透出下方视频） ---- */
+.login-right {
+  width: 50%; height: 100vh;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 透明背景，视频透过 */
+}
+
+/* 登录卡片（半透明深色底，保证表单可读性） */
+.login-card {
+  width: 380px; max-width: 90%;
+  padding: 40px 36px;
+  background: rgba(17,21,24,0.20);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* LOGO 文字 */
+.login-logo {
+  text-align: center;
+  font-size: 20px; font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* 标题 */
+.login-title {
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 32px;
+}
+
+/* ---- 表单 ---- */
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12px; color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* 输入框 */
+.form-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px; color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.form-input::placeholder { color: #4B5563; }
+
+.form-input:hover {
+  border-color: rgba(96,216,168,0.24);
+  background: rgba(255,255,255,0.07);
+}
+
+.form-input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(96,216,168,0.08);
+  background: rgba(255,255,255,0.08);
+  transform: translateY(-1px);
+}
+
+/* 密码输入框容器（含切换图标） */
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap .form-input {
+  padding-right: 44px; /* 留出图标空间 */
+}
+
+/* 显示/隐藏密码切换按钮 */
+.password-toggle {
+  position: absolute;
+  right: 12px; top: 50%;
+  transform: translateY(-50%);
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  background: none; border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  border-radius: 4px;
+  transition: color 0.2s;
+}
+
+.password-toggle:hover { color: var(--accent); }
+
+/* 主登录按钮 */
+.btn-login {
+  width: 100%; height: 44px;
+  margin-top: 4px;
+  font-size: 14px; font-weight: 600;
+  letter-spacing: 1px;
+  color: #080A0D;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.25s, transform 0.15s, box-shadow 0.25s;
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px;
+}
+
+.btn-login:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 0 16px rgba(96,216,168,0.20), 0 4px 12px rgba(0,0,0,0.30);
+}
+
+.btn-login:active {
+  transform: scale(0.97);
+}
+
+/* 按钮 loading 状态 */
+.btn-login.loading {
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+/* loading 旋转小圆点（纯 CSS） */
+.btn-spinner {
+  display: none;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(10,12,14,0.3);
+  border-top-color: #0A0C0E;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+.btn-login.loading .btn-spinner { display: block; }
+.btn-login.loading .btn-text { display: none; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 底部提示文字 */
+.login-footer {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.login-footer a {
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+
+.login-footer a:hover { color: var(--accent-hover); }
+
+/* ============================================================
+   注册弹窗
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  z-index: 1000;
+  background: rgba(10,12,14,0.75);
+  display: flex; align-items: center; justify-content: center;
+  /* 初始不可见，JS 控制显示 + GSAP 出入动画 */
+}
+
+.modal-overlay.hidden { display: none; }
+
+.modal-box {
+  width: 380px; max-width: 92%;
+  padding: 36px 32px;
+  background: rgba(17,21,24,0.80);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  /* 初始缩放透明，GSAP 控制淡入 */
+}
+
+.modal-title {
+  font-size: 16px; font-weight: 600;
+  text-align: center; margin-bottom: 24px;
+  color: var(--text);
+}
+
+.modal-box .form-group:last-of-type { margin-bottom: 24px; }
+
+.modal-box .btn-login { margin-top: 0; }
+
+.modal-footer {
+  text-align: center; margin-top: 16px;
+  font-size: 12px; color: var(--text-muted);
+}
+
+.modal-footer a {
+  color: var(--accent); cursor: pointer;
+  text-decoration: none; font-weight: 600;
+}
+
+.modal-footer a:hover { color: var(--accent-hover); }
+
+/* ============================================================
+   加载过渡层（登录成功后 → 系统首页之间的圆环呼吸动画）
+   ============================================================ */
+.transition-overlay {
+  position: fixed; inset: 0;
+  z-index: 9999;
+  background: #080A0D;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  /* 初始不可见 */
+}
+
+.transition-overlay.hidden { display: none; }
+
+.transition-ring-wrap {
+  position: relative;
+  width: 100px; height: 100px;
+  margin-bottom: 20px;
+}
+
+.transition-ring-wrap svg {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+
+.transition-ring-bg {
+  fill: none;
+  stroke: rgba(96,216,168,0.10);
+  stroke-width: 2.5;
+}
+
+.transition-ring-front {
+  fill: none;
+  stroke: #60d8a8;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px rgba(96,216,168,0.50));
+}
+
+.transition-text {
+  font-size: 12px; letter-spacing: 2px;
+  color: rgba(180,240,224,0.6);
+}
+
+/* ============================================================
+   表单错误提示
+   ============================================================ */
+.form-error {
+  font-size: 11px; color: var(--danger);
+  margin-top: 4px;
+  display: none;
+}
+
+.form-error.show { display: block; }
+
+/* ============================================================
+   响应式：≤768px 垂直堆叠，表单覆盖视频上方
+   ============================================================ */
+@media (max-width: 768px) {
+  .login-container {
+    flex-direction: column;
+  }
+  .login-left {
+    width: 100%; height: 40vh;
+  }
+  .login-left .brand-tagline {
+    left: 24px; bottom: 24px;
+  }
+  .login-left .brand-tagline h1 { font-size: 22px; }
+  .login-left .brand-tagline p { font-size: 12px; }
+  .login-right {
+    width: 100%; height: 60vh;
+    align-items: flex-start; padding-top: 24px;
+  }
+  .login-card {
+    width: 340px; max-width: 94%;
+    padding: 32px 28px;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================
+   全屏视频背景（覆盖整个视口，位于所有内容之下）
+   ========================================================== -->
+<div class="bg-video-layer">
+  <!-- ===== 背景视频加载失败时的纯色回退 ===== -->
+  <div class="bg-video-fallback"></div>
+  <!-- ===== 背景视频（替换 src 即可更换视频文件） ===== -->
+  <video class="bg-video"
+         src="抖音2026729-833850.mp4"
+         autoplay
+         loop
+         muted
+         playsinline
+         disablepictureinpicture
+         disableremoteplayback
+         oncontextmenu="return false"
+         onloadeddata="this.previousElementSibling.style.display='none'"
+         onerror="this.style.display='none'">
+  </video>
+</div>
+
+<!-- ==========================================================
+   1. 登录页面主体（5:5 分栏，浮于视频之上）
+   ========================================================== -->
+<div class="login-container" id="loginPage">
+
+  <!-- 左栏：50% 透明区域（视频透过此处可见） -->
+  <div class="login-left">
+    <!-- ===== 深色渐变蒙版（弱化左侧视频，突出文字） ===== -->
+    <div class="overlay"></div>
+    <!-- ===== 左下角品牌标语 ===== -->
+    <div class="brand-tagline">
+      <h1>Bro Fit</h1>
+      <p>轻盈有氧 · 健康每一天</p>
+    </div>
+  </div>
+
+  <!-- 右栏：50% 登录表单 -->
+  <div class="login-right" id="loginRight">
+    <div class="login-card" id="loginCard">
+      <!-- ① Bro Fit LOGO -->
+      <div class="login-logo">Bro Fit</div>
+      <!-- ② 标题 -->
+      <div class="login-title">账号登录</div>
+
+      <!-- ③ 账号输入框 -->
+      <div class="form-group">
+        <label class="form-label">账号</label>
+        <input
+          type="text"
+          class="form-input"
+          id="loginAccount"
+          placeholder="请输入账号"
+          autocomplete="username"
+        >
+        <span class="form-error" data-error="loginAccount"></span>
+      </div>
+
+      <!-- ④ 密码输入框 + 显示/隐藏切换 -->
+      <div class="form-group">
+        <label class="form-label">密码</label>
+        <div class="password-wrap">
+          <input
+            type="password"
+            class="form-input"
+            id="loginPassword"
+            placeholder="请输入密码"
+            autocomplete="current-password"
+          >
+          <button class="password-toggle" id="pwdToggle" type="button" title="显示密码">
+            <span id="pwdIcon">👁</span>
+          </button>
+        </div>
+        <span class="form-error" data-error="loginPassword"></span>
+      </div>
+
+      <!-- ⑤ 主登录按钮 -->
+      <button class="btn-login" id="btnLogin" type="button">
+        <span class="btn-text">登 录</span>
+        <span class="btn-spinner"></span>
+      </button>
+
+      <!-- ⑥ 底部提示 -->
+      <div class="login-footer">
+        暂无账号？<a id="linkRegister">立即注册</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================
+   2. 注册弹窗
+   ========================================================== -->
+<div class="modal-overlay hidden" id="registerModal">
+  <div class="modal-box" id="registerBox">
+    <div class="modal-title">账号注册</div>
+
+    <div class="form-group">
+      <label class="form-label">账号</label>
+      <input type="text" class="form-input" id="regAccount" placeholder="请输入账号">
+      <span class="form-error" data-error="regAccount"></span>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">密码</label>
+      <div class="password-wrap">
+        <input type="password" class="form-input" id="regPassword" placeholder="请输入密码">
+        <button class="password-toggle" id="regPwdToggle" type="button" title="显示密码">
+          <span id="regPwdIcon">👁</span>
+        </button>
+      </div>
+      <span class="form-error" data-error="regPassword"></span>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">确认密码</label>
+      <div class="password-wrap">
+        <input type="password" class="form-input" id="regConfirm" placeholder="请再次输入密码">
+        <button class="password-toggle" id="regConfirmToggle" type="button" title="显示密码">
+          <span id="regConfirmIcon">👁</span>
+        </button>
+      </div>
+      <span class="form-error" data-error="regConfirm"></span>
+    </div>
+
+    <button class="btn-login" id="btnRegister" type="button">
+      <span class="btn-text">注 册</span>
+      <span class="btn-spinner"></span>
+    </button>
+
+    <div class="modal-footer">
+      <a id="linkBackToLogin">返回登录</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================
+   3. 登录 → 系统首页 过渡加载层
+   ========================================================== -->
+<div class="transition-overlay hidden" id="transitionLayer">
+  <div class="transition-ring-wrap" id="transRingWrap">
+    <svg viewBox="0 0 100 100">
+      <circle class="transition-ring-bg" cx="50" cy="50" r="40" />
+      <circle class="transition-ring-front" id="transRingFront" cx="50" cy="50" r="40" />
+    </svg>
+  </div>
+  <div class="transition-text">正在进入系统</div>
+</div>
+
+<!-- ==========================================================
+   JS 逻辑
+   ========================================================== -->
+<script>
+/* ============================================================
+   常量 / 配置
+   ============================================================ */
+// 模拟登录成功后跳转的目标页面（替换为实际系统首页地址）
+const DASHBOARD_URL = 'index.html';
+
+/* ============================================================
+   工具函数：清除指定输入框的错误提示
+   ============================================================ */
+function clearError(inputId) {
+  const el = document.querySelector(`[data-error="${inputId}"]`);
+  if (el) { el.textContent = ''; el.classList.remove('show'); }
+}
+
+/* ============================================================
+   工具函数：显示错误提示
+   ============================================================ */
+function showError(inputId, msg) {
+  const el = document.querySelector(`[data-error="${inputId}"]`);
+  if (el) { el.textContent = msg; el.classList.add('show'); }
+}
+
+/* ============================================================
+   密码显示/隐藏切换（通用）
+   ============================================================ */
+function setupPasswordToggle(toggleBtnId, inputId, iconId) {
+  const btn = document.getElementById(toggleBtnId);
+  const input = document.getElementById(inputId);
+  const icon = document.getElementById(iconId);
+  if (!btn || !input || !icon) return;
+
+  btn.addEventListener('click', () => {
+    const isPassword = input.type === 'password';
+    input.type = isPassword ? 'text' : 'password';
+    icon.textContent = isPassword ? '🙈' : '👁';
+  });
+}
+
+// 绑定两个密码切换按钮
+setupPasswordToggle('pwdToggle', 'loginPassword', 'pwdIcon');
+setupPasswordToggle('regPwdToggle', 'regPassword', 'regPwdIcon');
+setupPasswordToggle('regConfirmToggle', 'regConfirm', 'regConfirmIcon');
+
+/* ============================================================
+   按钮 loading 状态控制
+   ============================================================ */
+function setBtnLoading(btn, isLoading) {
+  if (!btn) return;
+  if (isLoading) {
+    btn.classList.add('loading');
+  } else {
+    btn.classList.remove('loading');
+  }
+}
+
+/* ============================================================
+   注册弹窗：出入动画
+   ============================================================ */
+const registerModal = document.getElementById('registerModal');
+const registerBox   = document.getElementById('registerBox');
+
+function openRegisterModal() {
+  // 清空注册表单
+  ['regAccount','regPassword','regConfirm'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+    clearError(id);
+  });
+  registerModal.classList.remove('hidden');
+  // GSAP 淡入 + 微缩放入场
+  gsap.fromTo(registerBox,
+    { opacity: 0, scale: 0.92 },
+    { opacity: 1, scale: 1, duration: 0.35, ease: 'power3.out' }
+  );
+}
+
+function closeRegisterModal() {
+  gsap.to(registerBox, {
+    opacity: 0, scale: 0.92, duration: 0.2, ease: 'power3.in',
+    onComplete() { registerModal.classList.add('hidden'); }
+  });
+}
+
+// 点击遮罩关闭弹窗
+registerModal.addEventListener('click', function(e) {
+  if (e.target === registerModal) closeRegisterModal();
+});
+
+/* ============================================================
+   注册逻辑（模拟）
+   ============================================================ */
+document.getElementById('btnRegister').addEventListener('click', function() {
+  const account = document.getElementById('regAccount').value.trim();
+  const password = document.getElementById('regPassword').value.trim();
+  const confirm = document.getElementById('regConfirm').value.trim();
+
+  let valid = true;
+
+  // 校验账号
+  if (!account) { showError('regAccount', '请输入账号'); valid = false; }
+  else { clearError('regAccount'); }
+
+  // 校验密码
+  if (!password) { showError('regPassword', '请输入密码'); valid = false; }
+  else if (password.length < 6) { showError('regPassword', '密码至少 6 位'); valid = false; }
+  else { clearError('regPassword'); }
+
+  // 校验确认密码
+  if (!confirm) { showError('regConfirm', '请确认密码'); valid = false; }
+  else if (confirm !== password) { showError('regConfirm', '两次密码不一致'); valid = false; }
+  else { clearError('regConfirm'); }
+
+  if (!valid) return;
+
+  /*
+   * ===== 对接后端注册接口 =====
+   * fetch('/api/register', {
+   *   method: 'POST',
+   *   headers: { 'Content-Type': 'application/json' },
+   *   body: JSON.stringify({ account, password })
+   * })
+   */
+  setBtnLoading(this, true);
+  // 模拟注册请求延迟
+  setTimeout(() => {
+    setBtnLoading(this, false);
+    alert('注册成功！（模拟）');
+    closeRegisterModal();
+  }, 1000);
+});
+
+/* ============================================================
+   登录逻辑
+   ============================================================ */
+document.getElementById('btnLogin').addEventListener('click', function() {
+  const account  = document.getElementById('loginAccount').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  let valid = true;
+
+  // 校验账号
+  if (!account) { showError('loginAccount', '请输入账号'); valid = false; }
+  else { clearError('loginAccount'); }
+
+  // 校验密码
+  if (!password) { showError('loginPassword', '请输入密码'); valid = false; }
+  else { clearError('loginPassword'); }
+
+  if (!valid) return;
+
+  /*
+   * ===== 对接后端登录接口 =====
+   * 替换以下模拟逻辑为真实 API 调用：
+   *
+   * try {
+   *   const res = await fetch('/api/login', {
+   *     method: 'POST',
+   *     headers: { 'Content-Type': 'application/json' },
+   *     body: JSON.stringify({ account, password })
+   *   });
+   *   const data = await res.json();
+   *   if (data.success) {
+   *     localStorage.setItem('token', data.token);
+   *     startTransition();
+   *   } else {
+   *     alert(data.message || '登录失败');
+   *   }
+   * } catch (err) {
+   *   alert('网络异常，请重试');
+   * }
+   */
+
+  // ---------- 模拟登录 ----------
+  setBtnLoading(this, true);
+
+  setTimeout(() => {
+    setBtnLoading(this, false);
+    // 简单验证：账号和密码均非空且密码长度 ≥ 6 即模拟成功
+    if (password.length >= 6) {
+      startTransition();
+    } else {
+      alert('账号或密码错误（模拟：密码至少 6 位）');
+    }
+  }, 1200);
+});
+
+/* ============================================================
+   登录成功 → 过渡加载 → 跳转系统首页
+   ============================================================ */
+function startTransition() {
+  const loginPage     = document.getElementById('loginPage');
+  const transition    = document.getElementById('transitionLayer');
+  const ringFront     = document.getElementById('transRingFront');
+  const ringWrap      = document.getElementById('transRingWrap');
+  const CIRCUM        = 2 * Math.PI * 40; // 圆环周长
+
+  // 隐藏登录页
+  loginPage.style.display = 'none';
+
+  // 显示过渡层
+  transition.classList.remove('hidden');
+
+  // 初始化 SVG 描边
+  ringFront.setAttribute('stroke-dasharray', CIRCUM);
+  ringFront.setAttribute('stroke-dashoffset', CIRCUM);
+
+  // 呼吸脉冲 — 独立于主时间轴运行（避免无限循环阻塞退场回调）
+  const breatheTL = gsap.timeline({ repeat: -1, yoyo: true });
+  breatheTL.to(ringWrap, { scale: 1.1, duration: 1.2, ease: 'power3.inOut' });
+  breatheTL.to(ringWrap, { scale: 1,   duration: 1.2, ease: 'power3.inOut' });
+
+  // 主时间轴：描边生长 → 等待 → clip-path 退场 → 跳转
+  const tl = gsap.timeline({
+    onComplete() {
+      window.location.href = DASHBOARD_URL;
+    }
+  });
+
+  // 阶段 1：描边生长（0 → 1.0s）
+  tl.to(ringFront, { strokeDashoffset: 0, duration: 1.0, ease: 'power3.inOut' });
+
+  // 阶段 2：等待 2.0s（描边完成 + 呼吸展示，可调此值改变等待时长）
+  tl.to({}, { duration: 2.0 });
+
+  // 阶段 3：clip-path 横向扫描退场
+  tl.to(transition, {
+    clipPath: 'inset(0 0 0 100%)',
+    duration: 0.7,
+    ease: 'power3.in',
+    onStart() { breatheTL.pause(); }
+  });
+}
+
+/* ============================================================
+   页面入场动画：右侧表单从右滑入
+   ============================================================ */
+window.addEventListener('load', () => {
+  gsap.fromTo('#loginCard',
+    { x: 60, opacity: 0 },
+    { x: 0, opacity: 1, duration: 0.7, ease: 'power3.out', delay: 0.15 }
+  );
+});
+
+/* ============================================================
+   事件绑定
+   ============================================================ */
+
+// 点击"立即注册" → 打开注册弹窗
+document.getElementById('linkRegister').addEventListener('click', openRegisterModal);
+
+// 点击"返回登录" → 关闭注册弹窗
+document.getElementById('linkBackToLogin').addEventListener('click', closeRegisterModal);
+
+// 输入框输入时清除错误提示
+['loginAccount','loginPassword'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => clearError(id));
+});
+['regAccount','regPassword','regConfirm'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => clearError(id));
+});
+
+// 键盘回车触发登录
+document.getElementById('loginPassword').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') document.getElementById('btnLogin').click();
+});
+
+// 注册弹窗回车触发注册
+document.getElementById('regConfirm').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') document.getElementById('btnRegister').click();
+});
+</script>
+
+</body>
+</html>
