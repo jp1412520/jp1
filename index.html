@@ -903,6 +903,13 @@ body::after {
   <div class="splash-subtitle" id="splashSub">正在启动</div>
 </div>
 
+<!-- 登录态检测：未登录自动跳转 login.html -->
+<script>
+  if (!sessionStorage.getItem('brofit_auth') && window.location.pathname.indexOf('login.html') === -1) {
+    window.location.replace('login.html');
+  }
+</script>
+
 <div class="app" id="app">
   <!-- 动态渲染 -->
 </div>

@@ -759,6 +759,9 @@ document.getElementById('btnLogin').addEventListener('click', function() {
    登录成功 → 过渡加载 → 跳转系统首页
    ============================================================ */
 function startTransition() {
+  // 设置登录标记，防止 index.html 再次跳回登录页
+  sessionStorage.setItem('brofit_auth', '1');
+
   const loginPage     = document.getElementById('loginPage');
   const transition    = document.getElementById('transitionLayer');
   const ringFront     = document.getElementById('transRingFront');
