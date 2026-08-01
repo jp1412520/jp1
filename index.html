@@ -1082,6 +1082,49 @@ const Store = {
 
 Store.init();
 
+/* ── 默认七日上肢分化训练计划（首次加载无数据时自动写入）── */
+(function seedDefaultDailyPlans() {
+  if (Store.dailyPlans.length > 0) return;
+  const plans = [
+    {
+      dayOfWeek: '周一', targetMuscle: '胸部',
+      exercises: '杠铃平板卧推 4组×10次\n哑铃上斜卧推 4组×10次\n双杠臂屈伸 3组×力竭\n龙门架夹胸 4组×12次\n仰卧杠铃臂屈伸 3组×12次\n绳索下压 3组×15次',
+      duration: 75, note: '推力日：胸+三头，先做大重量复合再补孤立'
+    },
+    {
+      dayOfWeek: '周二', targetMuscle: '背部',
+      exercises: '引体向上 4组×力竭\n杠铃划船 4组×10次\n高位下拉 4组×12次\n坐姿绳索划船 3组×12次\n哑铃弯举 4组×12次\n锤式弯举 3组×15次',
+      duration: 70, note: '拉力日：背+二头，注意肩胛回缩控制'
+    },
+    {
+      dayOfWeek: '周三', targetMuscle: '肩部',
+      exercises: '杠铃站姿推举 4组×10次\n哑铃侧平举 4组×15次\n俯身哑铃飞鸟 4组×12次\n杠铃耸肩 4组×12次\n面拉 3组×15次',
+      duration: 65, note: '三角肌日：前中后束全覆盖，中小重量高次数'
+    },
+    {
+      dayOfWeek: '周四', targetMuscle: '胸部',
+      exercises: '哑铃平板卧推 4组×10次\n上斜哑铃飞鸟 4组×12次\nT杠划船 4组×10次\n单臂哑铃划船 3组×12次\n窄距俯卧撑 3组×力竭',
+      duration: 70, note: '胸背对抗：推拉超级组提升代谢压力'
+    },
+    {
+      dayOfWeek: '周五', targetMuscle: '手臂',
+      exercises: '杠铃弯举 4组×10次\n窄距卧推 4组×10次\n上斜哑铃弯举 3组×12次\n双杠臂屈伸 3组×12次\n绳索弯举 3组×15次\n反握绳索下压 3组×15次',
+      duration: 60, note: '手臂专项：二头+三头超级组充血训练'
+    },
+    {
+      dayOfWeek: '周六', targetMuscle: '全身',
+      exercises: '实力推举 4组×10次\n引体向上 3组×力竭\n哑铃卧推 3组×10次\n哑铃划船 3组×10次\n悬垂举腿 3组×15次\n平板支撑 3组×60秒',
+      duration: 65, note: '上肢综合+核心强化，中等强度'
+    },
+    {
+      dayOfWeek: '周日', targetMuscle: '有氧',
+      exercises: '泡沫轴放松 10分钟\n肩袖肌群激活 5分钟\n快走或慢跑 30分钟\n全身静态拉伸 15分钟',
+      duration: 60, note: '主动恢复日：低强度有氧+拉伸，促进恢复'
+    }
+  ];
+  plans.forEach(p => Store.add('dailyPlans', p));
+})();
+
 /* ============================================================
    工具函数
    ============================================================ */
@@ -1599,8 +1642,9 @@ function renderDailyPlans() {
     columns: [
       { label: '星期', field: 'dayOfWeek' },
       { label: '训练部位', field: 'targetMuscle' },
-      { label: '训练内容', field: 'exercises', render: v => v && v.length > 30 ? v.slice(0,30) + '...' : (v || '-') },
-      { label: '预计时长(分)', field: 'duration' }
+      { label: '训练内容', field: 'exercises', render: v => (v || '-').replace(/\n/g, '<br>') },
+      { label: '时长(分)', field: 'duration' },
+      { label: '备注', field: 'note', render: v => v || '-' }
     ]
   });
 }
