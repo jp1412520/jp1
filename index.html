@@ -1637,7 +1637,25 @@ function renderBodyData() {
 }
 
 function renderDailyPlans() {
-  return renderCRUDPage({
+  const videoHTML = `
+    <!-- 教学视频入口 -->
+    <a href="https://v.douyin.com/DmXEV0_eB_0/" target="_blank" rel="noopener" style="text-decoration:none">
+      <div class="panel" style="margin-bottom:12px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color var(--dur) var(--ease-quick),box-shadow var(--dur) var(--ease-quick)">
+        <div style="width:40px;height:40px;border-radius:var(--radius);background:var(--accent-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:2px">私教系列 · 胸部教学</div>
+          <div style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">第三期私教系列来喽，依旧长视频希望对大家有所帮助！#胸部训练 #增肌</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;color:var(--accent);font-size:12px;font-weight:600;flex-shrink:0">
+          观看教学
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </div>
+      </div>
+    </a>`;
+
+  return videoHTML + renderCRUDPage({
     collection: 'dailyPlans', title: '每日训练计划',
     columns: [
       { label: '星期', field: 'dayOfWeek' },
