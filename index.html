@@ -7,7 +7,7 @@
 <!-- 方案三：Space Grotesk 几何标题体（Google Fonts） -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- PL方案A: 等宽数字字体 → 优先本地 Consolas（Windows 原生），免外链阻塞 -->
 <!-- GSAP 移至 body 底部加载，避免阻塞首屏渲染 -->
 <style>
@@ -39,11 +39,15 @@
   --accent-solid: rgba(96, 216, 168, 0.14);
   --frost: #B4F0E0;
   --ice:   #EFFFFB;
+  --energy:      #FF7A3D;   /* 训练能量色：仅运动/成就场景 */
+  --energy-light:#FFA063;
+  --energy-dim:  rgba(255,122,61,0.14);
+  --energy-border: rgba(255,122,61,0.35);
 
   /* — 文本 — */
   --text-primary:   #EDF1F4;
   --text-secondary: rgba(237, 241, 244, 0.64);
-  --text-muted:     rgba(237, 241, 244, 0.38);
+  --text-muted:     rgba(237, 241, 244, 0.55);
 
   /* — 边框 — */
   --border:        rgba(96, 216, 168, 0.10);
@@ -52,7 +56,7 @@
   --danger:       #F87171;
   --danger-dim:   rgba(248, 113, 113, 0.12);
   --warning:      #FBBF24;
-  --success:      #4DD4E0;              /* P2: 完成/成功语义色 */
+  --success:      #34D399;              /* P2: 完成/成功语义色（独立于 accent-cool） */
 
   /* — 圆角 — */
   --radius-sm: 4px;
@@ -67,7 +71,7 @@
   --shadow-card-hover: var(--shadow-near);
   --shadow-modal:      0 20px 56px rgba(0,0,0,0.55), 0 0 0 1px rgba(96,216,168,0.08);
   --shadow-input-focus: 0 0 0 3px rgba(96,216,168,0.08);
-  --shadow-danger:      0 0 14px rgba(248,113,113,0.08), 0 2px 6px rgba(0,0,0,0.20);  /* P1: btn-danger Token化 */
+  --shadow-danger: 0 6px 18px rgba(0,0,0,0.35), 0 0 0 1px rgba(248,113,113,0.12);  /* P1: btn-danger Token化 */
   --shadow-ghost:       0 2px 8px rgba(0,0,0,0.18);                                    /* P1: btn-ghost Token化 */
 
   /* — 玻璃模糊参数（需配合 backdrop-filter 使用） — */
@@ -92,8 +96,8 @@
   --dur-slow: 350ms;
 
   /* — 排版 — */
-  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
-  --font-body:    'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-body:    'Sora', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono:    'JetBrains Mono', 'Consolas', monospace;
 
   /* — 侧边导航 — */
@@ -122,13 +126,11 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: rgba(96,216,168,0.18); }
 ::-webkit-scrollbar-corner { background: transparent; }
 
-/* 网格背景 */
+/* 氛围基底：去网格线，保留极淡环境光 */
 body::before {
   content: ''; position: fixed; inset:0; pointer-events:none; z-index:0;
-  background-image:
-    linear-gradient(rgba(96,216,168,0.014) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(96,216,168,0.014) 1px, transparent 1px);
-  background-size: 40px 40px;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(96,216,168,0.028) 0%, transparent 68%);
 }
 
 /* 定向光源 — 顶部柔光 + 右下补光 */
@@ -176,15 +178,109 @@ body::after {
 /* ============================================================
    排版层级 — 6级复类体系（P1）
    ============================================================ */
-.t-display { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.t-display { font-family: var(--font-display); font-size: clamp(24px, 4vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
 .t-heading { font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
 .t-subhead { font-family: var(--font-body);      font-size: 13px; font-weight: 600; line-height: 1.4; }
-.t-body    { font-family: var(--font-body);      font-size: 12.5px; font-weight: 400; line-height: 1.6; }
+.t-body    { font-family: var(--font-body);      font-size: 13px; font-weight: 400; line-height: 1.6; }
 .t-caption { font-family: var(--font-body);      font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
 .t-mono    { font-family: var(--font-mono);      font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .t-mono-sm { font-family: var(--font-mono);      font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }  /* P3: 三级数字 */
 .t-mono-md { font-family: var(--font-mono);      font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .t-mono-lg { font-family: var(--font-mono);      font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   数据可视化：SVG 折线图 / 运动日历 / 进度环（P1-P2）
+   遵守 3D 规范：数据图表完全平面，优先可读性
+   ============================================================ */
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-grid-line { stroke: rgba(237,241,244,0.08); stroke-width: 1; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart-dot { fill: var(--accent-light); stroke: var(--bg); stroke-width: 1.2; }
+.chart-label { fill: var(--text-muted); font-size: 10px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.calendar { margin-top: 14px; }
+.calendar-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.calendar-title { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.calendar-nav-btn {
+  width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-panel-mid); color: var(--text-secondary);
+  cursor: pointer; font-size: 13px;
+  transition: border-color var(--dur) var(--ease-instant), color var(--dur) var(--ease-instant), background var(--dur) var(--ease-instant);
+}
+.calendar-nav-btn:hover { border-color: var(--border-focus); color: var(--accent); background: var(--bg-panel-hover); }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.calendar-weekday {
+  text-align: center; font-size: 10px; color: var(--text-muted);
+  padding: 4px 0; font-weight: 500;
+}
+.calendar-cell { min-height: 34px; }
+.calendar-day {
+  position: relative; width: 100%; min-height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm); border: 1px solid transparent;
+  background: transparent; color: var(--text-secondary);
+  font-size: 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  cursor: pointer; transition: background var(--dur) var(--ease-instant), border-color var(--dur) var(--ease-instant), color var(--dur) var(--ease-instant);
+}
+.calendar-day:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+.calendar-day.today { border-color: var(--border-focus); }
+.calendar-day.selected { background: var(--accent-dim); color: var(--accent); border-color: var(--border-focus); }
+.calendar-day.has-data::after {
+  content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+}
+.calendar-day.selected.has-data::after { background: var(--accent-light); }
+
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; margin-bottom: 10px;
+  border-radius: 999px; border: 1px solid var(--border-focus);
+  background: var(--accent-dim); color: var(--accent);
+  font-size: 11px; font-weight: 500; cursor: pointer;
+  transition: background var(--dur) var(--ease-instant), border-color var(--dur) var(--ease-instant);
+}
+.filter-chip:hover { background: var(--accent-solid); border-color: var(--accent); }
+
+.progress-ring { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+.progress-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.progress-ring-bg { fill: none; stroke: rgba(96,216,168,0.10); stroke-width: 6; }
+.progress-ring-front {
+  fill: none; stroke: var(--energy); stroke-width: 6; stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(255,122,61,0.30));
+  transition: stroke-dasharray 0.6s var(--ease-smooth);
+}
+.progress-ring-text {
+  color: var(--energy);
+}
+@keyframes ringAchieve {
+  0%   { filter: drop-shadow(0 0 2px rgba(255,122,61,0.20)); }
+  50%  { filter: drop-shadow(0 0 12px rgba(255,122,61,0.55)); }
+  100% { filter: drop-shadow(0 0 5px rgba(255,122,61,0.30)); }
+}
+.progress-ring.achieved .progress-ring-front {
+  animation: ringAchieve 1.6s var(--ease-smooth) infinite;
+}
+.progress-ring-text {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.progress-ring-text i { font-style: normal; font-size: 11px; opacity: 0.7; margin-left: 1px; }
+
+.star-rating { display: inline-flex; align-items: center; gap: 4px; }
+
+/* P2: 键盘焦点可见性（无障碍） */
+.btn:focus-visible, .sub-tab:focus-visible, .quick-entry:focus-visible,
+.carousel-stat-btn:focus-visible, .modal-close:focus-visible,
+.calendar-nav-btn:focus-visible, .calendar-day:focus-visible,
+.filter-chip:focus-visible, .password-toggle:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.checkbox:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ============================================================
    布局：侧边导航 + 主内容区
@@ -237,7 +333,7 @@ body::after {
   margin-bottom: 16px;
   text-transform: uppercase;
   user-select: none;
-  text-shadow: 0 0 18px rgba(96, 216, 168, 0.20);
+  text-shadow: none;
 }
 
 /* ============================================================
@@ -245,7 +341,7 @@ body::after {
    ============================================================ */
 .btn {
   display: inline-flex; align-items:center; gap:6px;
-  padding: 8px 18px; border-radius: var(--radius);
+  min-height: 44px; padding: 8px 18px; border-radius: var(--radius);
   font-size: 12.5px; font-weight: 500; cursor: pointer;
   border: 1px solid var(--border);
   background: var(--bg-panel-mid);
@@ -325,7 +421,7 @@ body::after {
 }
 .form-input.error, .form-select.error, .form-textarea.error {
   border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgba(248,113,113,0.06);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
 }
 .form-error { font-size:11px; color:var(--danger); margin-top:4px; display:none; }
 .form-error.show { display:block; }
@@ -551,6 +647,7 @@ body::after {
 /* 运动记录大卡 → 近景玻璃，暗示最高优先级 */
 .quick-entry-exercise {
   grid-row: 1 / 3;
+  color: var(--energy);
   background: var(--bg-panel-near);
   backdrop-filter: var(--blur-near);
   -webkit-backdrop-filter: var(--blur-near);
@@ -594,8 +691,8 @@ body::after {
   position: absolute; right: 12px; bottom: 12px;
   display: inline-flex; align-items: center; gap: 4px;
   padding: 5px 12px; border-radius: var(--radius-sm);
-  background: var(--accent-solid); border: 1px solid var(--accent-glow);
-  color: var(--accent); font-size: 11px; font-weight: 500;
+  background: linear-gradient(135deg, var(--energy-light), var(--energy)); border: 1px solid var(--energy-border);
+  color: #1A0D04; font-size: 11px; font-weight: 500;
   cursor: pointer; white-space: nowrap;
   opacity: 0; transform: translateX(6px);
   transition: opacity var(--dur) var(--ease-instant), transform var(--dur) var(--ease-quick);
@@ -606,11 +703,21 @@ body::after {
   pointer-events: auto;
 }
 .quick-entry-quick-add:hover {
-  background: rgba(96,216,168,0.24);
-  border-color: var(--border-focus);
+  background: var(--energy-light);
+  border-color: var(--energy-border);
 }
 
 /* 响应式：窄屏回退为 2×2 等分网格 */
+@media (max-width: 480px) {
+  .app { padding: 14px 12px 92px; }
+  .banner h1 { font-size: 20px; }
+  .quick-entries { grid-template-columns: 1fr; }
+  .quick-entry-exercise { grid-row: auto; }
+  .quick-entry-course { grid-column: auto; }
+  .stat-card { padding: 10px; }
+  .panel { padding: 14px; }
+  .t-mono-lg { font-size: 18px; }
+}
 @media (max-width: 768px) {
   .quick-entries {
     grid-template-columns: 1fr 1fr;
@@ -739,7 +846,7 @@ body::after {
   background: var(--accent-light);
   border-color: rgba(132,240,200,0.35);
   transform: scale(1.35);
-  box-shadow: 0 0 10px rgba(132,240,200,0.35);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
 }
 .carousel-stat-indicator:hover:not(.active) {
   background: rgba(237, 241, 244, 0.40);
@@ -815,6 +922,16 @@ body::after {
 /* ============================================================
    响应式：窄屏时 Sidebar 折叠为顶部横栏
    ============================================================ */
+@media (max-width: 480px) {
+  .app { padding: 14px 12px 92px; }
+  .banner h1 { font-size: 20px; }
+  .quick-entries { grid-template-columns: 1fr; }
+  .quick-entry-exercise { grid-row: auto; }
+  .quick-entry-course { grid-column: auto; }
+  .stat-card { padding: 10px; }
+  .panel { padding: 14px; }
+  .t-mono-lg { font-size: 18px; }
+}
 @media (max-width: 768px) {
   :root { --sidebar-w: 0px; }
   .bottom-nav {
@@ -855,13 +972,42 @@ body::after {
   .stat-label { font-size: 10px; }
   /* P0: 轮播按钮缩小 */
   .carousel-stat-btn { width: 28px; height: 28px; font-size: 12px; }
+  /* P0: 移动端触控目标 >= 44px */
+  .btn { min-height: 44px; }
+  .form-input, .form-select, .form-textarea { min-height: 44px; }
+  .data-table th, .data-table td { padding: 8px 10px; }
+  .quick-entry { min-height: 88px; }
+}
+
+/* ============================================================
+   平板断点（769-1199px）：侧边栏收窄为 72px 图标栏
+   ============================================================ */
+@media (min-width: 769px) and (max-width: 1199px) {
+  :root { --sidebar-w: 72px; }
+  .bottom-nav::before { display: none; }
+  .nav-item { padding: 12px 0; justify-content: center; margin: 0 8px; }
+  .nav-item span { display: none; }
+  .nav-item svg { width: 20px; height: 20px; }
+  .app { padding: var(--spacing-lg) var(--spacing-md) var(--spacing-xl); }
+}
+
+/* ============================================================
+   无障碍：减少动态效果偏好
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .carousel-stat-slide { transition: none !important; }
 }
 /* ============================================================
    开屏加载动画（Splash Screen — 与 login.html 过渡层保持一致）
    ============================================================ */
 #splash-overlay {
   position: fixed; inset: 0; z-index: 99999;
-  background: #080A0D;
+  background: var(--bg);
   display: flex; align-items: center; justify-content: center;
   flex-direction: column;
   clip-path: inset(0 0 0 0);
@@ -878,8 +1024,9 @@ body::after {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 18px; font-weight: 700; letter-spacing: 2px;
-  color: #60d8a8; opacity: 0;
-  text-shadow: 0 0 28px rgba(96, 216, 168, 0.55);
+  font-family: var(--font-display);
+  color: var(--accent); opacity: 0;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.45);
   user-select: none;
 }
 .splash-subtitle {
@@ -887,7 +1034,165 @@ body::after {
   color: rgba(180, 240, 224, 0.45); text-transform: uppercase;
   user-select: none;
 }
-</style>
+/* ============================================================
+   V2 视觉重构 · 主应用首页（深空有氧玻璃）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* —— 首页 Banner：品牌 Hero 化 —— */
+.banner { position: relative; overflow: hidden; }
+.banner::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 70% 100% at 14% 0%, rgba(96,216,168,0.09) 0%, transparent 62%);
+}
+.banner::after {
+  content: ''; position: absolute; left: var(--spacing-md); right: var(--spacing-md); bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, var(--accent), transparent 80%);
+}
+.banner h1 {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  font-size: clamp(22px, 3vw, 26px);
+}
+.banner h1::before {
+  content: ''; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(96,216,168,0.40);
+  animation: bannerPulse 2.6s ease-in-out infinite;
+}
+@keyframes bannerPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(96,216,168,0.40); }
+  70%  { box-shadow: 0 0 0 8px rgba(96,216,168,0); }
+  100% { box-shadow: 0 0 0 0 rgba(96,216,168,0); }
+}
+.banner p { letter-spacing: 1px; }
+
+/* —— 快捷入口：图标徽章底 + 圆角提升 + 主入口顶部高光 —— */
+.quick-entry { border-radius: var(--radius-lg); }
+.quick-entry-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent-dim); border: 1px solid rgba(96,216,168,0.14);
+}
+.quick-entry-icon svg { width: 18px; height: 18px; }
+.quick-entry-exercise { position: relative; }
+.quick-entry-exercise::before {
+  content: ''; position: absolute; left: 18px; top: 0; width: 42px; height: 2px;
+  background: linear-gradient(90deg, var(--accent-light), transparent);
+  opacity: 0.85;
+}
+
+/* —— 统计卡：数值底纹微调 —— */
+.stat-value { border-radius: var(--radius); background: rgba(96,216,168,0.05); }
+
+/* —— 教练榜：榜单行分割更细腻 —— */
+.banner + .quick-entries { margin-top: 0; }
+/* ============================================================
+   V2 视觉重构 · 运动模块（运动记录/饮食记录/身体数据/每日计划）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* 子 Tab：字距与激活态精修 */
+.sub-tab { letter-spacing: 0.02em; }
+.sub-tab.active { font-weight: 600; }
+
+/* 运动日历：有记录日期加微底色，日期格更舒展 */
+.calendar-cell { min-height: 36px; }
+.calendar-day { min-height: 36px; border-radius: var(--radius); }
+.calendar-day.has-data:not(.selected) { background: rgba(96,216,168,0.045); }
+.calendar-day.has-data:not(.selected):hover { background: rgba(96,216,168,0.09); }
+
+/* 体重趋势图：数据线微光 + 数据点 hover 强调 */
+.chart-line { filter: drop-shadow(0 0 4px rgba(96,216,168,0.25)); }
+.chart-dot:hover { stroke: var(--accent); stroke-width: 1.5; }
+
+/* 筛选胶囊与日历呼应 */
+.filter-chip { letter-spacing: 0.02em; }
+
+/* CRUD 表格：表头字距更沉、hover 行文字提亮 */
+.data-table th { letter-spacing: 0.08em; }
+.data-table tbody tr:hover td { color: var(--text-primary); }/* ============================================================
+   V2 视觉重构 · 课程模块（私教课/团课/教练/训练计划）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* 列表头：底部结构线，区隔操作区与内容区 */
+.list-header { border-bottom: 1px solid var(--border-subtle); }
+
+/* 表格：容器圆角统一为面板级；名称/身份列主色强调 */
+.data-table { border-radius: var(--radius-lg); }
+.data-table td:nth-child(2) { color: var(--text-primary); font-weight: 500; }
+
+/* 星级评分：微辉光 */
+.star-rating svg { filter: drop-shadow(0 0 2px rgba(96,216,168,0.45)); }
+
+/* Tab 组间距统一（与运动模块一致） */
+.sub-tabs { gap: 2px; }/* ============================================================
+   V2 视觉重构 · 个人中心（头像/运动统计/快捷入口/系统信息）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* 头像卡：顶部微光 + 悬停头像轻浮 */
+.page > .panel:first-child { position: relative; overflow: hidden; }
+.page > .panel:first-child::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 50% 0%, rgba(96,216,168,0.08) 0%, transparent 70%);
+}
+#profileAvatar span svg { filter: drop-shadow(0 0 10px rgba(96,216,168,0.28)); }
+.panel:hover #profileAvatar { transform: scale(1.05); }
+#profileName { font-family: var(--font-display); letter-spacing: 0.02em; }
+
+/* 快捷入口：列表式分割线（box-shadow 绕过内联 border:none） */
+.btn-block + .btn-block { box-shadow: inset 0 1px 0 var(--border-subtle); }/* ============================================================
+   V2 视觉重构 · 全局组件收尾（弹窗/空状态/加载/图标体系）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* —— 弹窗：遮罩加深 + 顶部 accent 内高光 + 圆形关闭键 —— */
+.modal-overlay { background: rgba(6,9,12,0.62); }
+.modal { box-shadow: var(--shadow-modal), inset 0 1px 0 rgba(96,216,168,0.10); }
+.modal-close { border-radius: 50%; }
+.modal-close:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+
+/* —— 空状态：圆形徽章容器（虚线描边 + accent 图标） —— */
+.empty-state { gap: 14px; }
+.empty-state-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(96,216,168,0.05);
+  border: 1px dashed var(--border-focus);
+  opacity: 1;
+}
+.empty-state-icon svg { stroke: var(--accent); opacity: 0.55; width: 28px; height: 28px; }
+
+/* —— Toast：面板级圆角与阴影 —— */
+.toast { border-radius: var(--radius-lg); box-shadow: var(--shadow-near); }
+
+/* —— 加载（index 内置开屏）：与独立开屏页一致的装饰环 + 指示灯 —— */
+.ring-container::before {
+  content: ''; position: absolute; inset: -16px; border-radius: 50%;
+  border: 1px solid rgba(96,216,168,0.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.ring-container::after {
+  content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-light);
+  box-shadow: 0 0 0 0 rgba(132,240,200,0.55);
+  animation: ringDot 2.4s ease-in-out infinite;
+}
+@keyframes ringDot {
+  0%   { box-shadow: 0 0 0 0 rgba(132,240,200,0.55); }
+  70%  { box-shadow: 0 0 0 7px rgba(132,240,200,0); }
+  100% { box-shadow: 0 0 0 0 rgba(132,240,200,0); }
+}
+
+/* —— 图标体系：SVG 在弹性布局中不收缩 —— */
+svg { flex-shrink: 0; }
+
+/* —— 全局焦点可见性（键盘可达性兜底） —— */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--border-focus); outline-offset: 2px;
+}
+/* —— 全局选中色（与登录/开屏一致） —— */
+::selection { background: rgba(96,216,168,0.30); color: var(--text-primary); }</style>
 </head>
 <body>
 
@@ -950,6 +1255,10 @@ if (typeof gsap === 'undefined') {
     timeline: function() { return { to: function() { return this; }, fromTo: function() { return this; } }; }
   };
 }
+
+/* 无障碍：prefers-reduced-motion 时全部 GSAP 动画瞬时完成 */
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (REDUCED_MOTION && window.gsap.globalTimeline) window.gsap.globalTimeline.timeScale(100);
 
 /* ============================================================
    开屏兜底：GSAP 若 3s 未加载完成，直接跳过开屏显示内容
@@ -1032,7 +1341,7 @@ const Store = {
   coaches: [],
   trainingPlans: [],
   dailyPlans: [],
-  userProfile: { nickname: '健身爱好者', avatar: '🧑' },
+  userProfile: { nickname: '健身爱好者', avatar: 'svg:default' },
   reservations: [],
 
   init() {
@@ -1160,10 +1469,82 @@ function todayStr() { return new Date().toISOString().split('T')[0]; }
 let currentPage = 'home';
 let currentSubTab = {};
 
+let _pageSwitchBusy = false;
+
+/* V2: A+C 页面切换过渡（仅视觉）
+   旧页原位淡出上浮 + 新页从所点导航按钮位置圆形展开（真分层）
+   路由、数据与业务行为零改动；reduced-motion / GSAP 未就绪时直接切换 */
 function switchPage(page) {
+  const prevPage = currentPage;
   currentPage = page;
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+
+  const app = $('#app');
+  const oldPage = app ? app.querySelector('.page.active') : null;
+  const gsapReady = typeof window.gsap !== 'undefined' && typeof window.gsap.delayedCall === 'function';
+  const instant = _pageSwitchBusy || REDUCED_MOTION || !gsapReady || !oldPage || page === prevPage;
+  if (instant) { renderPage(); return; }
+
+  _pageSwitchBusy = true;
+
+  /* 1) 旧页移入底层固定层（保持原位尺寸，避免布局跳动），用于淡出 */
+  const oldRect = oldPage.getBoundingClientRect();
+  oldPage.classList.remove('active');
+  oldPage.style.display = 'block';
+  oldPage.style.position = 'fixed';
+  oldPage.style.left = oldRect.left + 'px';
+  oldPage.style.top = oldRect.top + 'px';
+  oldPage.style.width = oldRect.width + 'px';
+  oldPage.style.height = oldRect.height + 'px';
+  oldPage.style.zIndex = '40';
+  oldPage.style.margin = '0';
+  oldPage.style.pointerEvents = 'none';
+  oldPage.style.animation = 'none';
+  document.body.appendChild(oldPage);
+
+  /* 2) 临时抬升 #app 层级（旧页之上、底部导航之下），渲染新页 */
+  app.style.zIndex = '45';
   renderPage();
+
+  const newPage = app.querySelector('.page.active');
+  if (!newPage) {
+    oldPage.remove();
+    app.style.zIndex = '';
+    _pageSwitchBusy = false;
+    return;
+  }
+  newPage.style.animation = 'none';
+
+  /* 3) 涟漪圆心 = 所点导航按钮中心（换算为新页本地坐标） */
+  const navBtn = document.querySelector(`.nav-item[data-page="${page}"]`);
+  const pageRect = newPage.getBoundingClientRect();
+  let cx = pageRect.width / 2, cy = pageRect.height / 2;
+  if (navBtn) {
+    const r = navBtn.getBoundingClientRect();
+    cx = r.left + r.width / 2 - pageRect.left;
+    cy = r.top + r.height / 2 - pageRect.top;
+  }
+  const radius = Math.hypot(pageRect.width, pageRect.height);
+
+  /* 4) 并行：旧页淡出上浮 + 新页从点击点圆形展开 */
+  gsap.to(oldPage, {
+    opacity: 0, y: -10, duration: 0.28, ease: 'power2.out', delay: 0.04,
+    onComplete: () => oldPage.remove()
+  });
+  gsap.fromTo(newPage,
+    { clipPath: `circle(0px at ${cx}px ${cy}px)` },
+    {
+      clipPath: `circle(${radius}px at ${cx}px ${cy}px)`,
+      duration: 0.46, ease: 'power3.inOut',
+      onComplete: () => { newPage.style.clipPath = ''; }
+    }
+  );
+
+  /* 5) 收尾：恢复 #app 层级并解除忙碌锁 */
+  gsap.delayedCall(0.55, () => {
+    app.style.zIndex = '';
+    _pageSwitchBusy = false;
+  });
 }
 
 function switchSubTab(parentPage, tab) {
@@ -1262,7 +1643,8 @@ function validateForm(rules, data) {
    ============================================================ */
 function renderCRUDPage(config) {
   const { collection, columns, formFields, rules, title, parentPage, subTab, extraHeader } = config;
-  const records = Store.get(collection);
+  let records = Store.get(collection);
+  if (config.filter) records = records.filter(config.filter);
 
   let html = '';
   if (extraHeader) html += extraHeader;
@@ -1276,15 +1658,23 @@ function renderCRUDPage(config) {
 
   if (records.length === 0) {
     html += `<div class="panel empty-state">
-      <div class="empty-state-icon">📋</div>
+      <div class="empty-state-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="3" width="14" height="18" rx="2"/>
+          <path d="M9 3h6v4H9z"/>
+          <line x1="9" y1="12" x2="15" y2="12"/>
+          <line x1="9" y1="16" x2="13" y2="16"/>
+        </svg>
+      </div>
       <div>暂无数据，点击「新增」添加第一条记录</div>
+      <button class="btn btn-primary btn-sm" onclick="${config.onAdd || `openFormModal('${collection}')`}">+ 新增</button>
     </div>`;
   } else {
     html += `<div style="overflow-x:auto"><table class="data-table">
       <thead><tr>
-        <th><input type="checkbox" class="checkbox" id="checkAll_${collection}" onchange="toggleCheckAll('${collection}', this.checked)"></th>
-        ${columns.map(c => `<th>${c.label}</th>`).join('')}
-        <th style="text-align:right">操作</th>
+        <th scope="col"><input type="checkbox" class="checkbox" id="checkAll_${collection}" onchange="toggleCheckAll('${collection}', this.checked)"></th>
+        ${columns.map(c => `<th scope="col">${c.label}</th>`).join('')}
+        <th scope="col" style="text-align:right">操作</th>
       </tr></thead>
       <tbody>`;
     records.forEach(r => {
@@ -1449,6 +1839,29 @@ function runStaggerAnimations() {
 }
 
 /* ============================================================
+   系统图标 / 头像（SVG，替代 emoji）
+   ============================================================ */
+const STAR_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
+
+const AVATAR_SVGS = {
+  'svg:default': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>',
+  'svg:runner': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="M10 21l2-6-3-3-3 1M15 21l-1-4 3-3 4 1M13 9l4 2 2 3"/></svg>',
+  'svg:weights': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="4" height="7" rx="1"/><rect x="10" y="8" width="4" height="12" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>',
+  'svg:yoga': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><path d="M12 7v5M7 22l2-5 3-2 3 2 2 5M5 12l4-1M19 12l-4-1"/></svg>',
+  'svg:bike': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M5.5 17.5L15 5h3M8 17.5h7l3-5"/></svg>',
+  'svg:bolt': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>'
+};
+const AVATAR_KEYS = Object.keys(AVATAR_SVGS);
+
+function avatarHtml(key, size = 72) {
+  if (key && key.startsWith('data:')) {
+    return `<img src="${key}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:2px solid var(--border)" alt="用户头像" />`;
+  }
+  const svgKey = AVATAR_SVGS[key] ? key : 'svg:default';
+  return `<span style="display:inline-flex;width:${size}px;height:${size}px;align-items:center;justify-content:center">${AVATAR_SVGS[svgKey].replace('width="24" height="24"', `width="${size}" height="${size}"`)}</span>`;
+}
+
+/* ============================================================
    首页
    ============================================================ */
 function renderHome() {
@@ -1472,7 +1885,7 @@ function renderHome() {
     <div class="page active">
       <div class="banner">
         <h1>Bro Fit</h1>
-        <p>轻盈有氧 · 健康每一天</p>
+        <p>今日目标 · 动起来，突破每一次自己</p>
       </div>
 
       <div class="quick-entries">
@@ -1555,7 +1968,7 @@ function renderHome() {
             <span style="font-size:16px;font-weight:700;color:var(--accent);min-width:24px">#${i+1}</span>
             <span style="flex:1;font-size:13px">${c.name}</span>
             <span class="badge badge-green">${c.specialties || '综合'}</span>
-            <span style="font-size:11px;color:var(--text-muted)">⭐ ${c.rating || '-'}</span>
+            <span class="star-rating" style="font-size:11px;color:var(--text-muted)">${STAR_SVG} ${c.rating || '-'}</span>
             <span style="font-size:11px;color:var(--text-muted)">${c.studentCount || 0}学员</span>
           </div>
         `).join('')}
@@ -1590,16 +2003,24 @@ function renderExercise() {
 }
 
 function renderExerciseRecords() {
-  const extraHeader = `<div style="margin-bottom:12px">
+  const filterDate = window._exerciseDateFilter || null;
+  const filterChip = filterDate
+    ? `<button class="filter-chip" onclick="clearCalendarFilter()" aria-label="清除筛选">已筛选：${filterDate} <span aria-hidden="true">&times;</span></button>`
+    : '';
+  const extraHeader = `<div style="margin-bottom:12px">${filterChip}
     <div class="panel" style="display:flex;align-items:center;gap:12px">
-      <span style="font-size:28px">🏃</span>
+      <div style="width:40px;height:40px;border-radius:var(--radius);background:var(--energy-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--energy)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="5" r="2"/><path d="M9 21l3-6-4-3-3 1M15 21l-2-4 4-3 4 1M13 10l4 2 2 3"/></svg>
+      </div>
       <div style="flex:1"><div style="font-size:14px;font-weight:600">开始运动计时</div><div style="font-size:11px;color:var(--text-muted)">记录每一次挥洒汗水</div></div>
       <button class="btn btn-primary" onclick="openFormModal('exerciseRecords')">+ 手动录入</button>
     </div>
+    ${renderExerciseCalendar()}
   </div>`;
 
   return renderCRUDPage({
     collection: 'exerciseRecords', title: '运动记录', parentPage: 'exercise', subTab: 'record', extraHeader,
+    filter: r => !filterDate || r.date === filterDate,
     columns: [
       { label: '运动类型', field: 'type' },
       { label: '时长(分钟)', field: 'duration' },
@@ -1608,6 +2029,67 @@ function renderExerciseRecords() {
       { label: '备注', field: 'note', render: v => v || '-' }
     ]
   });
+}
+
+/* ============================================================
+   运动日历（P1）— 月视图：有记录日期青绿圆点标记，点击筛选
+   ============================================================ */
+let _calView = null;
+function getCalView() {
+  const now = new Date();
+  if (!_calView) _calView = { year: now.getFullYear(), month: now.getMonth() };
+  return _calView;
+}
+function localTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function renderExerciseCalendar() {
+  const v = getCalView();
+  const year = v.year, month = v.month;
+  const startWeekday = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = localTodayStr();
+  const selected = window._exerciseDateFilter || '';
+  const recordDates = new Set(Store.exerciseRecords.map(r => r.date).filter(Boolean));
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+
+  let cells = weekdays.map(w => `<span class="calendar-weekday">${w}</span>`).join('');
+  for (let i = 0; i < startWeekday; i++) cells += '<span class="calendar-cell"></span>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const has = recordDates.has(ds);
+    const isToday = ds === today;
+    const isSel = ds === selected;
+    cells += `<button type="button" class="calendar-cell calendar-day${has ? ' has-data' : ''}${isToday ? ' today' : ''}${isSel ? ' selected' : ''}" data-date="${ds}" onclick="selectCalendarDay('${ds}')" aria-label="${ds}${has ? '，有运动记录' : ''}">${d}</button>`;
+  }
+  const totalCells = startWeekday + daysInMonth;
+  for (let i = totalCells; i < Math.ceil(totalCells / 7) * 7; i++) cells += '<span class="calendar-cell"></span>';
+
+  return `
+  <div class="calendar">
+    <div class="calendar-header">
+      <button type="button" class="calendar-nav-btn" onclick="calendarNav(-1)" aria-label="上个月">&#10094;</button>
+      <span class="calendar-title">${year} 年 ${month + 1} 月</span>
+      <button type="button" class="calendar-nav-btn" onclick="calendarNav(1)" aria-label="下个月">&#10095;</button>
+    </div>
+    <div class="calendar-grid">${cells}</div>
+  </div>`;
+}
+function calendarNav(delta) {
+  const v = getCalView();
+  v.month += delta;
+  if (v.month < 0) { v.month = 11; v.year--; }
+  if (v.month > 11) { v.month = 0; v.year++; }
+  renderPage();
+}
+function selectCalendarDay(dateStr) {
+  window._exerciseDateFilter = (window._exerciseDateFilter === dateStr) ? null : dateStr;
+  renderPage();
+}
+function clearCalendarFilter() {
+  window._exerciseDateFilter = null;
+  renderPage();
 }
 
 function renderDietRecords() {
@@ -1623,8 +2105,49 @@ function renderDietRecords() {
   });
 }
 
+function renderWeightChart() {
+  const records = Store.get('bodyDataRecords')
+    .filter(r => r.weight)
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .slice(-30);
+  if (records.length < 2) {
+    return `<div class="panel" style="margin-bottom:12px">
+      <div class="panel-title">体重趋势</div>
+      <div style="font-size:12px;color:var(--text-muted);padding:18px 0;text-align:center">至少需要 2 条体重记录才能绘制趋势图</div>
+    </div>`;
+  }
+  const W = 720, H = 180, PAD_L = 36, PAD_R = 14, PAD_T = 14, PAD_B = 24;
+  const weights = records.map(r => Number(r.weight));
+  const minW = Math.min(...weights), maxW = Math.max(...weights);
+  const range = (maxW - minW) || 1;
+  const x = i => PAD_L + (W - PAD_L - PAD_R) * i / (records.length - 1);
+  const y = v => PAD_T + (H - PAD_T - PAD_B) * (1 - (v - minW) / range);
+  const pts = records.map((r, i) => `${x(i).toFixed(1)},${y(Number(r.weight)).toFixed(1)}`).join(' ');
+  const gridLines = [0.25, 0.5, 0.75].map(f => {
+    const gy = PAD_T + (H - PAD_T - PAD_B) * f;
+    const val = (maxW - range * f).toFixed(1);
+    return `<line class="chart-grid-line" x1="${PAD_L}" y1="${gy.toFixed(1)}" x2="${W - PAD_R}" y2="${gy.toFixed(1)}"/><text class="chart-label" x="2" y="${(gy + 3).toFixed(1)}">${val}</text>`;
+  }).join('');
+  const dots = records.map((r, i) => `<circle class="chart-dot" cx="${x(i).toFixed(1)}" cy="${y(Number(r.weight)).toFixed(1)}" r="3"><title>${r.date} · ${r.weight}kg</title></circle>`).join('');
+  const firstD = records[0].date.slice(5).replace('-', '/');
+  const lastD = records[records.length - 1].date.slice(5).replace('-', '/');
+
+  return `<div class="panel" style="margin-bottom:12px">
+    <div class="panel-title">体重趋势（最近 ${records.length} 条）</div>
+    <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="体重趋势折线图">
+      ${gridLines}
+      <line class="chart-grid-line" x1="${PAD_L}" y1="${y(minW).toFixed(1)}" x2="${W - PAD_R}" y2="${y(minW).toFixed(1)}"/>
+      <polyline class="chart-line" points="${pts}"/>
+      ${dots}
+      <text class="chart-label" x="${PAD_L}" y="${H - 6}">${firstD}</text>
+      <text class="chart-label" x="${W - PAD_R - 36}" y="${H - 6}">${lastD}</text>
+    </svg>
+  </div>`;
+}
+
 function renderBodyData() {
-  return renderCRUDPage({
+  const chartHTML = renderWeightChart();
+  return chartHTML + renderCRUDPage({
     collection: 'bodyDataRecords', title: '身体数据',
     columns: [
       { label: '日期', field: 'date' },
@@ -1636,26 +2159,61 @@ function renderBodyData() {
   });
 }
 
+function renderPlanProgressRing() {
+  const now = new Date();
+  const dayIdx = now.getDay();                       // 0=周日
+  const dayNum = dayIdx === 0 ? 7 : dayIdx;          // 周一=1 ... 周日=7
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayNum + 1);
+  const weekDates = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    weekDates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  }
+  const doneDays = new Set(Store.exerciseRecords.map(r => r.date).filter(d => weekDates.includes(d))).size;
+  const pct = Math.round(doneDays / 7 * 100);
+  const R = 40, C = 2 * Math.PI * R;
+  const dash = pct / 100 * C;
+  const weekdayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const todayPlan = Store.dailyPlans.find(p => p.dayOfWeek === weekdayNames[dayIdx]);
+
+  return `<div class="panel" style="margin-bottom:12px;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+    <div class="progress-ring${pct >= 100 ? ' achieved' : ''}" role="img" aria-label="??????? ${pct}%">
+      <svg viewBox="0 0 100 100">
+        <circle class="progress-ring-bg" cx="50" cy="50" r="${R}"/>
+        <circle class="progress-ring-front" cx="50" cy="50" r="${R}" stroke-dasharray="${dash.toFixed(1)} ${C.toFixed(1)}"/>
+      </svg>
+      <span class="progress-ring-text">${pct}<i>%</i></span>
+    </div>
+    <div style="flex:1;min-width:200px">
+      <div class="panel-title" style="margin-bottom:8px">本周训练进度</div>
+      <div style="font-size:12px;color:var(--text-secondary)">本周已完成 <b style="color:var(--accent);font-family:var(--font-mono)">${doneDays}</b> / 7 天</div>
+      ${todayPlan ? `<div style="margin-top:10px;font-size:12px;color:var(--text-secondary)">今日 · <span style="color:var(--accent);font-weight:600">${todayPlan.targetMuscle}</span> · 预计 ${todayPlan.duration} 分钟</div>` : ''}
+    </div>
+  </div>`;
+}
+
 function renderDailyPlans() {
+  const ringHTML = renderPlanProgressRing();
   const videoHTML = `
     <!-- 教学视频入口 -->
     <a href="https://v.douyin.com/DmXEV0_eB_0/" target="_blank" rel="noopener" style="text-decoration:none">
       <div class="panel" style="margin-bottom:12px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color var(--dur) var(--ease-quick),box-shadow var(--dur) var(--ease-quick)">
-        <div style="width:40px;height:40px;border-radius:var(--radius);background:var(--accent-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <div style="width:40px;height:40px;border-radius:var(--radius);background:var(--energy-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--energy)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </div>
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:2px">私教系列 · 胸部教学</div>
           <div style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">第三期私教系列来喽，依旧长视频希望对大家有所帮助！#胸部训练 #增肌</div>
         </div>
-        <div style="display:flex;align-items:center;gap:4px;color:var(--accent);font-size:12px;font-weight:600;flex-shrink:0">
+        <div style="display:flex;align-items:center;gap:4px;color:var(--energy);font-size:12px;font-weight:600;flex-shrink:0">
           观看教学
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </div>
       </div>
     </a>`;
 
-  return videoHTML + renderCRUDPage({
+  return ringHTML + videoHTML + renderCRUDPage({
     collection: 'dailyPlans', title: '每日训练计划',
     columns: [
       { label: '星期', field: 'dayOfWeek' },
@@ -1695,7 +2253,7 @@ function renderCourse() {
       ]})}</div>
       <div class="sub-page ${active==='coach'?'active':''}">${renderCRUDPage({ collection:'coaches', title:'教练', columns:[
         {label:'姓名', field:'name'}, {label:'擅长领域', field:'specialties'},
-        {label:'评分', field:'rating', render:v=>v?`⭐ ${v}`:'-'},
+        {label:'评分', field:'rating', render:v=>v?`<span class="star-rating">${STAR_SVG} ${v}</span>`:'-'},
         {label:'学员数', field:'studentCount'}
       ]})}</div>
       <div class="sub-page ${active==='plan'?'active':''}">${renderCRUDPage({ collection:'trainingPlans', title:'训练计划', columns:[
@@ -1722,7 +2280,7 @@ function renderProfile() {
   return `
     <div class="page active">
       <div class="panel" style="text-align:center;padding:24px;margin-bottom:16px;cursor:pointer" onclick="openProfileEditor()">
-        <div style="font-size:48px;margin-bottom:10px;transition:transform var(--dur) var(--ease)" id="profileAvatar">${profile.avatar.startsWith('data:') ? `<img src="${profile.avatar}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--border)" />` : `<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity:0.35"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>`}</div>
+        <div style="margin-bottom:10px;transition:transform var(--dur) var(--ease)" id="profileAvatar">${avatarHtml(profile.avatar)}</div>
         <div style="font-size:16px;font-weight:600" id="profileName">${profile.nickname}</div>
         <div style="font-size:11px;color:var(--text-muted);margin-top:6px">点击此处编辑个人资料</div>
       </div>
@@ -1766,9 +2324,9 @@ function renderProfile() {
 async function openProfileEditor() {
   const profile = Store.userProfile;
   const isCustomImg = profile.avatar.startsWith('data:');
-  const avatarOptions = ['🧑','👨','👩','🏃','🏋️','💪','🏃‍♂️','🏃‍♀️','🚴','🏊','🧘','🤸','⚡','🔥','⭐','🦾'];
-  const avatarGrid = avatarOptions.map(a =>
-    `<button style="font-size:28px;padding:8px;cursor:pointer;background:${!isCustomImg && profile.avatar===a?'var(--accent-dim)':'transparent'};border:1px solid ${!isCustomImg && profile.avatar===a?'var(--border-focus)':'transparent'};border-radius:var(--radius);transition:all var(--dur) var(--ease)" onclick="selectAvatar('${a}')" id="avt_${a}">${a}</button>`
+  window._selectedAvatar = profile.avatar;
+  const avatarGrid = AVATAR_KEYS.map(key =>
+    `<button type="button" data-avatar="${key}" aria-label="选择头像" style="width:44px;height:44px;padding:6px;cursor:pointer;background:${!isCustomImg && profile.avatar===key?'var(--accent-dim)':'transparent'};border:1px solid ${!isCustomImg && profile.avatar===key?'var(--border-focus)':'transparent'};border-radius:var(--radius);transition:all var(--dur) var(--ease)" onclick="selectAvatar('${key}')">${AVATAR_SVGS[key]}</button>`
   ).join('');
 
   const html = `
@@ -1792,8 +2350,6 @@ async function openProfileEditor() {
       <span class="form-error" data-error="nickname"></span>
     </div>
   `;
-
-  window._selectedAvatar = profile.avatar;
 
   const footer = `<button class="btn btn-ghost" onclick="closeModal(null)">取消</button>
     <button class="btn btn-primary" onclick="saveProfile()">保存</button>`;
@@ -1833,22 +2389,17 @@ function handleAvatarUpload(input) {
 }
 
 function clearCustomAvatar() {
-  window._selectedAvatar = '🧑';
+  selectAvatar('svg:default');
   const preview = document.getElementById('customPreview');
   if (preview) {
     preview.outerHTML = `<div style="width:56px;height:56px;border-radius:var(--radius);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px" id="customPreview">无</div>`;
   }
-  document.querySelectorAll('#avatarGrid button').forEach((btn, i) => {
-    const isSelected = i === 0;
-    btn.style.background = isSelected ? 'var(--accent-dim)' : 'transparent';
-    btn.style.borderColor = isSelected ? 'var(--border-focus)' : 'transparent';
-  });
   const clearBtn = document.getElementById('clearCustomBtn');
   if (clearBtn) clearBtn.remove();
 }
 
-function selectAvatar(emoji) {
-  window._selectedAvatar = emoji;
+function selectAvatar(key) {
+  window._selectedAvatar = key;
   const preview = document.getElementById('customPreview');
   if (preview && preview.tagName === 'IMG') {
     preview.outerHTML = `<div style="width:56px;height:56px;border-radius:var(--radius);border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:11px" id="customPreview">无</div>`;
@@ -1856,7 +2407,7 @@ function selectAvatar(emoji) {
   const clearBtn = document.getElementById('clearCustomBtn');
   if (clearBtn) clearBtn.remove();
   document.querySelectorAll('#avatarGrid button').forEach(btn => {
-    const isSelected = btn.textContent.trim() === emoji;
+    const isSelected = btn.dataset.avatar === key;
     btn.style.background = isSelected ? 'var(--accent-dim)' : 'transparent';
     btn.style.borderColor = isSelected ? 'var(--border-focus)' : 'transparent';
   });

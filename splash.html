@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bro Fit - 开屏加载</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sora:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <style>
 /* ============================================================
@@ -12,9 +15,9 @@
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  background: #0A0C0E;
-  color: #E8EEF0;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: #EDF1F4;
+  font-family: var(--font-body);
   overflow: hidden;
   width: 100vw;
   height: 100vh;
@@ -24,11 +27,15 @@ body {
    可调设计变量
    ============================================================ */
 :root {
+  --bg: #06090C;                 /* 基底（与 index.html 统一） */
   --ring-size: 120px;            /* 圆环直径 */
   --ring-stroke: 3;              /* 圆环描边宽度 */
-  --accent: #7EE8B6;             /* 主强调色（薄荷青柠） */
-  --accent-glow: #B4F0E0;        /* 辅助光效 */
-  --bg-overlay: #0A0C0E;         /* 遮罩背景色 */
+  --accent: #60D8A8;             /* 主强调色（薄荷青绿） */
+  --accent-light: #84F0C8;
+  --accent-glow: rgba(96,216,168,0.45);   /* 辅助光效 */
+  --bg-overlay: var(--bg);       /* 遮罩背景色 */
+  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Sora', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --total-load-time: 4;          /* 总加载等待秒数（修改此值即可调整时长） */
 }
 
@@ -68,7 +75,7 @@ body {
 /* 下层圆环：静态背景环 */
 .ring-bg {
   fill: none;
-  stroke: rgba(126, 232, 182, 0.12);
+  stroke: rgba(96, 216, 168, 0.12);
   stroke-width: var(--ring-stroke);
 }
 
@@ -79,7 +86,7 @@ body {
   stroke-width: var(--ring-stroke);
   stroke-linecap: round;
   /* stroke-dasharray 由 JS 动态注入 */
-  filter: drop-shadow(0 0 6px rgba(126, 232, 182, 0.45));
+  filter: drop-shadow(0 0 6px var(--accent-glow));
 }
 
 /* ============================================================
@@ -94,9 +101,10 @@ body {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 2px;
+  font-family: var(--font-display);
   color: var(--accent);
   opacity: 0; /* 初始不可见，GSAP 控制淡入 */
-  text-shadow: 0 0 24px rgba(126, 232, 182, 0.5);
+  text-shadow: 0 2px 14px rgba(0,0,0,0.45);
   user-select: none;
 }
 
@@ -107,7 +115,7 @@ body {
   margin-top: 24px;
   font-size: 11px;
   letter-spacing: 3px;
-  color: rgba(180, 240, 224, 0.55);
+  color: rgba(180, 240, 224, 0.45);
   text-transform: uppercase;
   user-select: none;
 }
@@ -129,12 +137,105 @@ body {
   font-size: 32px;
   color: var(--accent);
   letter-spacing: 3px;
+  font-family: var(--font-display);
 }
 
 #main-app p {
   font-size: 14px;
   color: rgba(232, 238, 240, 0.5);
 }
+
+/* ============================================================
+   无障碍：减少动态效果偏好
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ============================================================
+   V2 视觉重构 · 开屏页（深空有氧玻璃）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* 开屏遮罩：顶部柔光 + 基底 */
+#splash-overlay {
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(96,216,168,0.08) 0%, transparent 62%),
+    var(--bg-overlay);
+}
+
+/* 全局氛围层：顶部柔光 + 右下补光 + 网格微光 */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(96,216,168,0.08) 0%, transparent 62%),
+    radial-gradient(ellipse 50% 40% at 85% 90%, rgba(132,240,200,0.04) 0%, transparent 60%);
+  background-size: auto, auto;
+}
+#main-app { position: relative; z-index: 1; }
+
+/* 装饰外环：静止细环 + 12 点方向指示灯 */
+.ring-container::before {
+  content: ''; position: absolute; inset: -16px; border-radius: 50%;
+  border: 1px solid rgba(96,216,168,0.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.ring-container::after {
+  content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-light);
+  box-shadow: 0 0 0 0 rgba(132,240,200,0.55);
+  animation: ringDot 2.4s ease-in-out infinite;
+}
+@keyframes ringDot {
+  0%   { box-shadow: 0 0 0 0 rgba(132,240,200,0.55); }
+  70%  { box-shadow: 0 0 0 7px rgba(132,240,200,0); }
+  100% { box-shadow: 0 0 0 0 rgba(132,240,200,0); }
+}
+
+/* Logo 文字：字距 + 双层辉光 */
+.splash-logo {
+  font-size: 19px;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+
+/* 副标题：字距加宽 */
+.splash-subtitle {
+  margin-top: 28px;
+  letter-spacing: 4px;
+  color: rgba(180, 240, 224, 0.42);
+}
+
+/* 主页面（开屏结束后的就绪态）：品牌完成式排版 */
+#main-app { gap: 16px; }
+#main-app h1 {
+  font-size: clamp(30px, 6vw, 40px);
+  letter-spacing: 4px;
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.35);
+  position: relative;
+}
+#main-app h1::after {
+  content: ''; display: block; width: 44px; height: 2px; margin: 14px auto 0;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+#main-app p {
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: rgba(237, 241, 244, 0.42);
+}
+
+/* 全局选中色 */
+::selection { background: rgba(96,216,168,0.30); color: #EDF1F4; }
+/* 全局焦点可见性兜底（开屏无交互元素，保障跳过后可达） */
+a:focus-visible, button:focus-visible { outline: 2px solid rgba(96,216,168,0.42); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -150,9 +251,9 @@ body {
       <circle class="ring-front" id="ringFront" cx="50" cy="50" r="42" />
     </svg>
     <!-- Bro Fit Logo 文字（位于圆环中心） -->
-    <div class="splash-logo" id="splashLogo">Bro Fit</div>
+    <div class="splash-logo" id="splashLogo" aria-hidden="true">Bro Fit</div>
   </div>
-  <div class="splash-subtitle" id="splashSub">正在启动</div>
+  <div class="splash-subtitle" id="splashSub" role="status">正在启动</div>
 </div>
 
 <!-- ======== 主应用内容 ======== -->
@@ -166,6 +267,14 @@ body {
    GSAP 开屏动画 - 完整 Timeline 编排
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
+  /* 无障碍：prefers-reduced-motion 时直接跳过开屏动画 */
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (REDUCED_MOTION) {
+    const overlayEl = document.getElementById('splash-overlay');
+    if (overlayEl) overlayEl.style.display = 'none';
+    document.body.style.overflow = 'auto';
+    return;
+  }
 
   /* --- 可调参数（集中管理，方便后续替换加载触发方式） --- */
   const TOTAL_LOAD_TIME = 4;                // 总加载等待时长（秒）

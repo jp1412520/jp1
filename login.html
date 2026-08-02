@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bro Fit - 登录</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sora:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <!-- GSAP 核心库（仅基础，无额外插件） -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <style>
@@ -16,20 +19,47 @@
    可调设计变量（颜色/尺寸统一管理）
    ============================================================ */
 :root {
-  --bg-deep:     #080A0D;    /* 深色基底（与 index.html 统一） */
-  --bg-card:     #111518;    /* 卡片背景 */
-  --bg-input:    rgba(255,255,255,0.05); /* 输入框背景 */
-  --text:        #EDF1F4;    /* 主文字 */
-  --text-muted:  #6B7280;    /* 次要文字 */
-  --accent:      #60d8a8;    /* 品牌薄荷青绿（唯一强调色） */
+  /* ===== 与 index.html 统一的设计 token（P0） ===== */
+  --bg: #06090C;
+  --bg-deep: var(--bg);
+  --bg-panel-near: rgba(12, 16, 20, 0.92);
+  --bg-panel-mid:  rgba(12, 16, 20, 0.78);
+  --bg-panel-far:  rgba(12, 16, 20, 0.55);
+  --bg-input:      rgba(12, 16, 20, 0.45);
+  --bg-input-focus: rgba(12, 16, 20, 0.62);
+  --accent:      #60D8A8;    /* 品牌薄荷青绿（唯一强调色） */
+  --accent-light:#84F0C8;
+  --accent-dark: #3BA87A;
+  --accent-cool: #4DD4E0;
   --accent-hover:#50c896;    /* 悬停加深 */
   --accent-dim:  rgba(96,216,168,0.10); /* 低透明背景 */
+  --accent-glow: rgba(96,216,168,0.20);
+  --frost: #B4F0E0;
+  --ice:   #EFFFFB;
+  --text:        #EDF1F4;    /* 主文字 */
+  --text-secondary: rgba(237,241,244,0.64);
+  --text-muted:  rgba(237,241,244,0.55);
   --border:      rgba(96,216,168,0.10); /* 边框 */
   --border-focus: rgba(96,216,168,0.42);   /* 聚焦边框 */
+  --border-subtle: rgba(255,255,255,0.04);
   --danger:      #F87171;    /* 错误提示 */
-  --radius:      8px;        /* 统一圆角 */
-  --shadow:      0 2px 8px rgba(0,0,0,0.32), 0 0 0 1px rgba(0,0,0,0.10); /* 柔和阴影 */
-  --shadow-modal: 0 20px 56px rgba(0,0,0,0.55);
+  --warning:     #FBBF24;
+  --success:     #34D399;
+  --radius-sm: 4px;
+  --radius:     6px;        /* 统一圆角 */
+  --radius-lg:  8px;
+  --shadow-near:  0 4px 20px rgba(0,0,0,0.30), 0 0 0 1px rgba(0,0,0,0.12);
+  --shadow-mid:   0 2px 12px rgba(0,0,0,0.20), 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow-far:   0 1px 4px  rgba(0,0,0,0.10), 0 0 0 1px rgba(0,0,0,0.04);
+  --shadow:      var(--shadow-mid); /* 兼容旧引用 */
+  --shadow-modal: 0 20px 56px rgba(0,0,0,0.55), 0 0 0 1px rgba(96,216,168,0.08);
+  --shadow-input-focus: 0 0 0 3px rgba(96,216,168,0.08);
+  --blur-near: blur(12px) saturate(140%);
+  --blur-mid:  blur(24px) saturate(140%);
+  --blur-far:  blur(48px) saturate(120%);
+  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-body:    'Sora', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono:    'JetBrains Mono', 'Consolas', monospace;
 }
 
 /* ============================================================
@@ -37,8 +67,8 @@
    ============================================================ */
 html, body {
   width: 100%; height: 100vh;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: var(--bg-deep);
+  font-family: var(--font-body);
+  background: var(--bg);
   color: var(--text);
   overflow: hidden;
 }
@@ -107,7 +137,8 @@ html, body {
 .login-left .brand-tagline h1 {
   font-size: 28px; font-weight: 700;
   letter-spacing: 3px;
-  color: #fff;
+  font-family: var(--font-display);
+  color: var(--ice);
   text-shadow: 0 2px 12px rgba(0,0,0,0.6);
 }
 
@@ -132,12 +163,14 @@ html, body {
 .login-card {
   width: 380px; max-width: 90%;
   padding: 40px 36px;
-  background: rgba(17,21,24,0.20);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-panel-mid);
+  backdrop-filter: var(--blur-mid);
+  -webkit-backdrop-filter: var(--blur-mid);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border-top: 1px solid rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(0,0,0,0.10);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-near);
 }
 
 /* LOGO 文字 */
@@ -145,7 +178,10 @@ html, body {
   text-align: center;
   font-size: 20px; font-weight: 700;
   letter-spacing: 2px;
-  color: var(--accent);
+  font-family: var(--font-display);
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
   margin-bottom: 8px;
 }
 
@@ -181,7 +217,7 @@ html, body {
   transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.25s ease;
 }
 
-.form-input::placeholder { color: #4B5563; }
+.form-input::placeholder { color: var(--text-muted); }
 
 .form-input:hover {
   border-color: rgba(96,216,168,0.24);
@@ -190,7 +226,7 @@ html, body {
 
 .form-input:focus {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(96,216,168,0.08);
+  box-shadow: 0 0 0 2px rgba(96,216,168,0.22);
   background: rgba(255,255,255,0.08);
   transform: translateY(-1px);
 }
@@ -209,7 +245,8 @@ html, body {
   position: absolute;
   right: 12px; top: 50%;
   transform: translateY(-50%);
-  width: 28px; height: 28px;
+  min-width: 44px; min-height: 44px;
+  width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
   cursor: pointer;
   background: none; border: none;
@@ -220,6 +257,7 @@ html, body {
 }
 
 .password-toggle:hover { color: var(--accent); }
+.pwd-icon { display: inline-flex; }
 
 /* 主登录按钮 */
 .btn-login {
@@ -227,7 +265,7 @@ html, body {
   margin-top: 4px;
   font-size: 14px; font-weight: 600;
   letter-spacing: 1px;
-  color: #080A0D;
+  color: var(--bg);
   background: var(--accent);
   border: none;
   border-radius: var(--radius);
@@ -239,7 +277,7 @@ html, body {
 
 .btn-login:hover {
   background: var(--accent-hover);
-  box-shadow: 0 0 16px rgba(96,216,168,0.20), 0 4px 12px rgba(0,0,0,0.30);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
 }
 
 .btn-login:active {
@@ -256,8 +294,8 @@ html, body {
 .btn-spinner {
   display: none;
   width: 16px; height: 16px;
-  border: 2px solid rgba(10,12,14,0.3);
-  border-top-color: #0A0C0E;
+  border: 2px solid rgba(6,9,12,0.3);
+  border-top-color: var(--bg);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
@@ -303,12 +341,12 @@ html, body {
 .modal-box {
   width: 380px; max-width: 92%;
   padding: 36px 32px;
-  background: rgba(17,21,24,0.80);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: var(--bg-panel-near);
+  backdrop-filter: var(--blur-near);
+  -webkit-backdrop-filter: var(--blur-near);
+  border: 1px solid rgba(96,216,168,0.12);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
   /* 初始缩放透明，GSAP 控制淡入 */
 }
 
@@ -340,7 +378,7 @@ html, body {
 .transition-overlay {
   position: fixed; inset: 0;
   z-index: 9999;
-  background: #080A0D;
+  background: var(--bg);
   display: flex; align-items: center; justify-content: center;
   flex-direction: column;
   /* 初始不可见 */
@@ -367,7 +405,7 @@ html, body {
 
 .transition-ring-front {
   fill: none;
-  stroke: #60d8a8;
+  stroke: var(--accent);
   stroke-width: 2.5;
   stroke-linecap: round;
   filter: drop-shadow(0 0 8px rgba(96,216,168,0.50));
@@ -412,6 +450,149 @@ html, body {
     width: 340px; max-width: 94%;
     padding: 32px 28px;
   }
+}
+
+/* ============================================================
+   无障碍：减少动态效果偏好
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ============================================================
+   V2 视觉重构 · 登录页（深空有氧玻璃）
+   【仅修改视觉样式，无业务逻辑变更】
+   ============================================================ */
+
+/* 右栏氛围层：径向深色渐变，提升表单可读性 */
+.login-right { position: relative; }
+.login-right::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 95% 75% at 72% 26%, rgba(6,9,12,0.25) 0%, rgba(6,9,12,0.62) 80%);
+}
+.login-right > * { position: relative; z-index: 1; }
+
+/* 左栏氛围：顶部柔光 + 网格微光 + 蒙版 */
+.login-left .overlay {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 115% 62% at 50% -12%, rgba(96,216,168,0.10) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(10,12,14,0.26) 0%, rgba(10,12,14,0.05) 46%, rgba(10,12,14,0.40) 100%);
+}
+.login-left::before {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, rgba(96,216,168,0.03) 0%, transparent 55%);
+}
+.login-left .brand-tagline { z-index: 3; }
+
+/* 品牌标语：呼吸状态点 */
+.login-left .brand-tagline h1 { display: flex; align-items: center; gap: 12px; }
+.login-left .brand-tagline h1::before {
+  content: ''; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(96,216,168,0.40);
+  animation: brandPulse 2.6s ease-in-out infinite;
+}
+@keyframes brandPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(96,216,168,0.40); }
+  70%  { box-shadow: 0 0 0 9px rgba(96,216,168,0); }
+  100% { box-shadow: 0 0 0 0 rgba(96,216,168,0); }
+}
+
+/* 登录卡片：顶部微光 + 内侧高光边 */
+.login-card {
+  position: relative; overflow: hidden;
+  padding: 44px 40px;
+}
+.login-card::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(96,216,168,0.07), transparent 68%);
+}
+.login-card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+
+/* LOGO：渐变字 + 底部 accent 微线 */
+.login-logo { position: relative; margin-bottom: 14px; }
+.login-logo::after {
+  content: ''; display: block; width: 28px; height: 2px; margin: 10px auto 0;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.75;
+}
+
+/* 标题与标签 */
+.login-title { font-size: 13px; letter-spacing: 2px; color: var(--text-secondary); margin-bottom: 28px; }
+.form-label { font-size: 11px; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 8px; }
+
+/* 输入框：圆角提升 + accent 光标 + token 化聚焦 */
+.form-input { border-radius: var(--radius-lg); caret-color: var(--accent); }
+.form-input:focus {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-input-focus);
+  background: var(--bg-input-focus);
+  transform: none;
+}
+
+/* 密码切换：圆形 hover 底 */
+.password-toggle { width: 32px; height: 32px; right: 10px; border-radius: 50%; transition: color 0.2s, background 0.2s, transform 0.2s; }
+.password-toggle:hover { background: var(--accent-dim); color: var(--accent); }
+.password-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 主按钮：渐变填充 + 克制动效 */
+.btn-login {
+  height: 48px; border-radius: var(--radius-lg);
+  font-family: var(--font-display); letter-spacing: 4px;
+  background: linear-gradient(135deg, var(--accent-light) 0%, var(--accent) 55%, #3FB98B 100%);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
+  transition: box-shadow 0.25s, filter 0.25s, transform 0.15s;
+}
+.btn-login:hover {
+  background: linear-gradient(135deg, #95F6D2 0%, var(--accent-light) 45%, var(--accent) 100%);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.22);
+  transform: translateY(-1px);
+}
+.btn-login:active { transform: translateY(0) scale(0.98); }
+.btn-login:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+
+/* 底部链接 hover 微光 */
+.login-footer a { transition: color 0.2s, text-shadow 0.2s; }
+.login-footer a:hover { color: var(--accent-light); text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+
+/* 注册弹窗：顶部微光 + 标题字体 */
+.modal-box { position: relative; overflow: hidden; }
+.modal-box::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(96,216,168,0.07), transparent 70%);
+}
+.modal-title { font-family: var(--font-display); letter-spacing: 0.04em; }
+
+/* 过渡层文字 */
+.transition-text { font-family: var(--font-display); letter-spacing: 4px; }
+
+/* 全局选中色 */
+::selection { background: rgba(96,216,168,0.30); color: var(--text); }
+
+/* 移动端微调 */
+@media (max-width: 768px) {
+  .login-card { padding: 32px 24px; }
+  .login-left::before { background-size: 34px 34px; }
+  .login-left .brand-tagline h1 { gap: 8px; }
+  .login-left .brand-tagline h1::before { width: 8px; height: 8px; }
+}
+/* 全局焦点可见性兜底 */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--border-focus, rgba(96,216,168,0.42)); outline-offset: 2px;
+}
+@media (max-width: 480px) {
+  .login-card { padding: 32px 22px; }
+  .login-left { display: none; }
+  .login-right { width: 100%; max-width: none; }
+  .brand-tagline h1 { font-size: 20px; }
 }
 </style>
 </head>
@@ -486,15 +667,15 @@ html, body {
             placeholder="请输入密码"
             autocomplete="current-password"
           >
-          <button class="password-toggle" id="pwdToggle" type="button" title="显示密码">
-            <span id="pwdIcon">👁</span>
+          <button class="password-toggle" id="pwdToggle" type="button" title="显示密码" aria-label="显示密码">
+            <span id="pwdIcon" class="pwd-icon"></span>
           </button>
         </div>
         <span class="form-error" data-error="loginPassword"></span>
       </div>
 
       <!-- ⑤ 主登录按钮 -->
-      <button class="btn-login" id="btnLogin" type="button">
+      <button class="btn-login" id="btnLogin" type="button" aria-label="登录">
         <span class="btn-text">登 录</span>
         <span class="btn-spinner"></span>
       </button>
@@ -524,8 +705,8 @@ html, body {
       <label class="form-label">密码</label>
       <div class="password-wrap">
         <input type="password" class="form-input" id="regPassword" placeholder="请输入密码">
-        <button class="password-toggle" id="regPwdToggle" type="button" title="显示密码">
-          <span id="regPwdIcon">👁</span>
+        <button class="password-toggle" id="regPwdToggle" type="button" title="显示密码" aria-label="显示注册密码">
+          <span id="regPwdIcon" class="pwd-icon"></span>
         </button>
       </div>
       <span class="form-error" data-error="regPassword"></span>
@@ -535,14 +716,14 @@ html, body {
       <label class="form-label">确认密码</label>
       <div class="password-wrap">
         <input type="password" class="form-input" id="regConfirm" placeholder="请再次输入密码">
-        <button class="password-toggle" id="regConfirmToggle" type="button" title="显示密码">
-          <span id="regConfirmIcon">👁</span>
+        <button class="password-toggle" id="regConfirmToggle" type="button" title="显示密码" aria-label="显示确认密码">
+          <span id="regConfirmIcon" class="pwd-icon"></span>
         </button>
       </div>
       <span class="form-error" data-error="regConfirm"></span>
     </div>
 
-    <button class="btn-login" id="btnRegister" type="button">
+    <button class="btn-login" id="btnRegister" type="button" aria-label="注册">
       <span class="btn-text">注 册</span>
       <span class="btn-spinner"></span>
     </button>
@@ -593,8 +774,13 @@ function showError(inputId, msg) {
 }
 
 /* ============================================================
-   密码显示/隐藏切换（通用）
+   密码显示/隐藏切换（通用，SVG 图标替代 emoji）
    ============================================================ */
+function setEyeIcon(iconEl, isHidden) {
+  iconEl.innerHTML = isHidden
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+}
 function setupPasswordToggle(toggleBtnId, inputId, iconId) {
   const btn = document.getElementById(toggleBtnId);
   const input = document.getElementById(inputId);
@@ -604,8 +790,9 @@ function setupPasswordToggle(toggleBtnId, inputId, iconId) {
   btn.addEventListener('click', () => {
     const isPassword = input.type === 'password';
     input.type = isPassword ? 'text' : 'password';
-    icon.textContent = isPassword ? '🙈' : '👁';
+    setEyeIcon(icon, isPassword);
   });
+  setEyeIcon(icon, true);
 }
 
 // 绑定两个密码切换按钮
