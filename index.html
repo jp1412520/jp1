@@ -522,6 +522,25 @@ body::after {
 .empty-state-icon { opacity:0.25; display:inline-flex; align-items:center; justify-content:center; }
 .empty-state-icon svg { stroke: var(--text-muted); }
 
+/* 本地存储提示条（首页）— 仅视觉样式 */
+.storage-notice {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 14px; margin-bottom:16px;
+  border-radius:var(--radius);
+  background:var(--accent-dim); border:1px solid var(--border);
+  color:var(--text-secondary); font-size:12px; line-height:1.6;
+}
+.storage-notice svg { flex-shrink:0; opacity:.85; }
+.storage-notice .notice-text { flex:1; min-width:0; }
+.storage-notice .notice-close {
+  flex-shrink:0; width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+  border-radius:var(--radius-sm); border:1px solid transparent; background:transparent;
+  color:var(--text-muted); cursor:pointer; font-size:14px;
+  transition: color var(--dur) var(--ease-instant), background var(--dur) var(--ease-instant);
+}
+.storage-notice .notice-close:hover { color:var(--text-primary); background:rgba(255,255,255,0.06); }
+.storage-notice.warn { background:var(--danger-dim); border-color:rgba(248,113,113,0.32); color:var(--danger); }
+
 .list-header {
   display:flex; align-items:center; justify-content:space-between;
   padding:4px 0 14px; gap:12px; flex-wrap:wrap;
@@ -1325,6 +1344,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </nav>
 
 <!-- GSAP 在 body 底部加载，不阻塞首屏渲染 -->
+<!-- localForage：IndexedDB 本地持久化封装（用户私有数据，CDN 加载失败时自动降级） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+<script src="js/persistence.js"></script>
+<script src="js/backup-ui.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script>
 /* ============================================================
@@ -1422,71 +1445,66 @@ if (REDUCED_MOTION && window.gsap.globalTimeline) window.gsap.globalTimeline.tim
 })();
 
 /* ============================================================
-   数据仓库（内存数组）
+   数据仓库 — 由本地持久化层（js/persistence.js）驱动
+   - 内存镜像同步读：业务代码读写方式与原来完全一致
+   - 异步写入 IndexedDB（localForage）：串行写队列 + 异常容错
+   - 集合到仓库的映射见 js/persistence.js（4 大仓库 + legacy 兼容仓库）
    ============================================================ */
-const STORAGE_KEY = 'brofit_data';
-
 const Store = {
-  exerciseRecords: [],
-  dietRecords: [],
-  bodyDataRecords: [],
-  privateCourses: [],
-  groupCourses: [],
-  coaches: [],
-  trainingPlans: [],
-  dailyPlans: [],
-  userProfile: { nickname: '健身爱好者', avatar: 'svg:default' },
-  reservations: [],
-
-  init() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const data = JSON.parse(saved);
-        this.exerciseRecords = data.exerciseRecords || [];
-        this.dietRecords = data.dietRecords || [];
-        this.bodyDataRecords = data.bodyDataRecords || [];
-        this.privateCourses = data.privateCourses || [];
-        this.groupCourses = data.groupCourses || [];
-        this.coaches = data.coaches || [];
-        this.trainingPlans = data.trainingPlans || [];
-        this.dailyPlans = data.dailyPlans || [];
-        this.reservations = data.reservations || [];
-        if (data.userProfile) this.userProfile = data.userProfile;
-      }
-    } catch (e) { /* ignore corrupted data */ }
-  },
+  init() { Persistence.init(); },
 
   save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        exerciseRecords: this.exerciseRecords,
-        dietRecords: this.dietRecords,
-        bodyDataRecords: this.bodyDataRecords,
-        privateCourses: this.privateCourses,
-        groupCourses: this.groupCourses,
-        coaches: this.coaches,
-        trainingPlans: this.trainingPlans,
-        dailyPlans: this.dailyPlans,
-        reservations: this.reservations,
-        userProfile: this.userProfile
-      }));
-    } catch (e) { /* quota exceeded, silent */ }
+    /* 兼容直接改对象后调用 save() 的写法（如 userProfile.nickname = ...） */
+    Persistence.markDirty('userProfile');
+    Persistence.markDirty('prefs');
+    Persistence.saveAll();
   },
 
   nextId(coll) { return this[coll].length ? Math.max(...this[coll].map(i => i.id)) + 1 : 1; },
   get(coll) { return [...this[coll]]; },
-  add(coll, item) { const obj = { ...item, id: this.nextId(coll), createdAt: Date.now() }; this[coll].push(obj); this.save(); return obj; },
-  update(coll, id, data) { const idx = this[coll].findIndex(i => i.id === id); if (idx > -1) { this[coll][idx] = { ...this[coll][idx], ...data }; this.save(); return this[coll][idx]; } return null; },
-  delete(coll, id) { const idx = this[coll].findIndex(i => i.id === id); if (idx > -1) { this[coll].splice(idx, 1); this.save(); return true; } return false; },
-  deleteMany(coll, ids) { this[coll] = this[coll].filter(i => !ids.includes(i.id)); this.save(); },
+  add(coll, item) {
+    const obj = { ...item, id: this.nextId(coll), createdAt: Date.now() };
+    this[coll].push(obj);
+    Persistence.markDirty(coll); Persistence.save(coll);
+    return obj;
+  },
+  update(coll, id, data) {
+    const idx = this[coll].findIndex(i => i.id === id);
+    if (idx > -1) {
+      this[coll][idx] = { ...this[coll][idx], ...data };
+      Persistence.markDirty(coll); Persistence.save(coll);
+      return this[coll][idx];
+    }
+    return null;
+  },
+  delete(coll, id) {
+    const idx = this[coll].findIndex(i => i.id === id);
+    if (idx > -1) {
+      this[coll].splice(idx, 1);
+      Persistence.markDirty(coll); Persistence.save(coll);
+      return true;
+    }
+    return false;
+  },
+  deleteMany(coll, ids) {
+    this[coll] = this[coll].filter(i => !ids.includes(i.id));
+    Persistence.markDirty(coll); Persistence.save(coll);
+  },
   getById(coll, id) { return this[coll].find(i => i.id === id); }
 };
+
+/* 集合属性挂载：与内存镜像同引用，业务同步读取保持不变 */
+Object.keys(Persistence.memory).forEach(key => {
+  Object.defineProperty(Store, key, {
+    get() { return Persistence.memory[key]; },
+    set(v) { Persistence.memory[key] = v; Persistence.markDirty(key); }
+  });
+});
 
 Store.init();
 
 /* ── 默认七日上肢分化训练计划（首次加载无数据时自动写入）── */
-(function seedDefaultDailyPlans() {
+function seedDefaultDailyPlans() {
   if (Store.dailyPlans.length > 0) return;
   const plans = [
     {
@@ -1526,7 +1544,7 @@ Store.init();
     }
   ];
   plans.forEach(p => Store.add('dailyPlans', p));
-})();
+}
 
 /* ============================================================
    工具函数
@@ -1990,6 +2008,8 @@ function renderHome() {
         <p>今日目标 · 动起来，突破每一次自己</p>
       </div>
 
+      ${storageNoticeHtml()}
+
       <div class="quick-entries">
         <div class="quick-entry quick-entry-exercise" onclick="switchPage('exercise');setTimeout(()=>switchSubTab('exercise','record'),100)">
           <div class="quick-entry-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12 7 12 13 16 15"/></svg></div>
@@ -2409,6 +2429,17 @@ function renderProfile() {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;opacity:0.6"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>&nbsp; 训练计划 (${Store.trainingPlans.length}个)
           </button>
         </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:12px">
+        <div class="panel-title">数据与备份</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.7">所有用户数据仅保存在本机浏览器（IndexedDB）。清除缓存、无痕模式或更换设备会丢失，请定期导出备份。</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn btn-primary" onclick="exportBackup()">导出备份 JSON</button>
+          <button class="btn btn-ghost" onclick="openBackupImport()">导入恢复</button>
+          <button class="btn btn-danger" onclick="confirmClearLocalData()">清空本地数据</button>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted)">存储后端：<span style="color:var(--accent)">${Persistence.getBackend()}</span> · <span style="color:var(--danger)">数据丢失风险提示：仅本机保存</span></div>
       </div>
 
       <div class="panel">
@@ -3042,9 +3073,15 @@ function initStatsCarousel() {
 }
 
 /* ============================================================
-   初始化
+   初始化：先异步水合本地数据（IndexedDB），再渲染首屏
+   - 水合在开屏动画期间完成，不阻塞渲染
+   - 水合后补种默认七日计划（避免覆盖用户已有数据）
    ============================================================ */
-renderPage();
+Persistence.init().then(() => {
+  if (!Store.dailyPlans.length) seedDefaultDailyPlans();
+  renderPage();
+  Persistence.startupCheck();
+});
 </script>
 </body>
 </html>
