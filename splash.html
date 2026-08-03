@@ -23,6 +23,14 @@ body {
   height: 100vh;
 }
 
+/* 波浪动态背景画布：最底层装饰，不拦截交互 */
+#wavyBg {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
 /* ============================================================
    可调设计变量
    ============================================================ */
@@ -46,7 +54,11 @@ body {
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: var(--bg-overlay);
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(96,216,168,0.08) 0%, transparent 62%),
+    rgba(6, 9, 12, 0.74);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -115,7 +127,7 @@ body {
   margin-top: 24px;
   font-size: 11px;
   letter-spacing: 3px;
-  color: rgba(180, 240, 224, 0.45);
+  color: rgba(180, 240, 224, 0.60);
   text-transform: uppercase;
   user-select: none;
 }
@@ -163,8 +175,8 @@ body {
 /* 开屏遮罩：顶部柔光 + 基底 */
 #splash-overlay {
   background:
-    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(96,216,168,0.08) 0%, transparent 62%),
-    var(--bg-overlay);
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(96,216,168,0.10) 0%, transparent 62%),
+    rgba(6, 9, 12, 0.74);
 }
 
 /* 全局氛围层：顶部柔光 + 右下补光 + 网格微光 */
@@ -203,11 +215,40 @@ body::before {
   text-shadow: 0 2px 12px rgba(0,0,0,0.4);
 }
 
+/* —— TextHoverEffect 原生适配：Bro Fit 描边绘制 + 鼠标渐变遮罩 —— */
+.splash-logo-svg {
+  width: 200px; height: 74px; overflow: visible;
+}
+.splash-logo-layer {
+  fill: transparent;
+  font-family: var(--font-display);
+  font-size: 40px; font-weight: 700; letter-spacing: 0.5px;
+}
+.splash-logo-base {
+  stroke: rgba(237, 241, 244, 0.18);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.splash-logo-draw {
+  stroke: var(--accent-light);
+  stroke-dasharray: 1000; stroke-dashoffset: 1000;
+  animation: brofitDraw 4s cubic-bezier(0.65, 0, 0.35, 1) 1s forwards; /* 加载完成后延迟 1s 启动 */
+}
+.splash-logo-gradient {
+  opacity: 0; transition: opacity 0.25s ease;
+}
+#splashLogo:hover .splash-logo-base { opacity: 1; }
+#splashLogo:hover .splash-logo-draw { stroke: rgba(237, 241, 244, 0.28); }
+#splashLogo:hover .splash-logo-gradient { opacity: 1; }
+@keyframes brofitDraw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo-draw { animation: none; stroke-dashoffset: 0; }
+}
+
 /* 副标题：字距加宽 */
 .splash-subtitle {
   margin-top: 28px;
   letter-spacing: 4px;
-  color: rgba(180, 240, 224, 0.42);
+  color: rgba(180, 240, 224, 0.60);
 }
 
 /* 主页面（开屏结束后的就绪态）：品牌完成式排版 */
@@ -229,7 +270,7 @@ body::before {
 #main-app p {
   font-size: 13px;
   letter-spacing: 2px;
-  color: rgba(237, 241, 244, 0.42);
+  color: rgba(237, 241, 244, 0.55);
 }
 
 /* 全局选中色 */
@@ -240,18 +281,43 @@ a:focus-visible, button:focus-visible { outline: 2px solid rgba(96,216,168,0.42)
 </head>
 <body>
 
+<!-- 波浪动态背景（原生 Canvas，WavyBackground 适配） -->
+<canvas id="wavyBg" aria-hidden="true"></canvas>
+
 <!-- ======== 开屏加载遮罩 ======== -->
 <div id="splash-overlay">
   <div class="ring-container">
     <!-- SVG 双层圆环 -->
     <svg viewBox="0 0 100 100">
       <!-- 下层：静态背景环 -->
-      <circle class="ring-bg" cx="50" cy="50" r="42" />
+      <circle class="ring-bg" cx="50" cy="50" r="44" />
       <!-- 上层：描边生长主环 -->
-      <circle class="ring-front" id="ringFront" cx="50" cy="50" r="42" />
+      <circle class="ring-front" id="ringFront" cx="50" cy="50" r="44" />
     </svg>
-    <!-- Bro Fit Logo 文字（位于圆环中心） -->
-    <div class="splash-logo" id="splashLogo" aria-hidden="true">Bro Fit</div>
+    <!-- Bro Fit Logo 文字（位于圆环中心）· TextHoverEffect 原生适配 -->
+    <div class="splash-logo" id="splashLogo" aria-hidden="true">
+      <svg class="splash-logo-svg" id="brofitSvg" viewBox="0 0 300 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="brofitGradient" gradientUnits="userSpaceOnUse" cx="50%" cy="50%" r="25%">
+            <stop offset="0%" stop-color="#eab308"/>
+            <stop offset="25%" stop-color="#ef4444"/>
+            <stop offset="50%" stop-color="#3b82f6"/>
+            <stop offset="75%" stop-color="#06b6d4"/>
+            <stop offset="100%" stop-color="#8b5cf6"/>
+          </linearGradient>
+          <radialGradient id="brofitReveal" gradientUnits="userSpaceOnUse" r="20%" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#000000"/>
+          </radialGradient>
+          <mask id="brofitMask">
+            <rect x="0" y="0" width="100%" height="100%" fill="url(#brofitReveal)"/>
+          </mask>
+        </defs>
+        <text class="splash-logo-layer splash-logo-base" x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" stroke-width="0.3">Bro Fit</text>
+        <text class="splash-logo-layer splash-logo-draw" x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" stroke-width="0.3">Bro Fit</text>
+        <text class="splash-logo-layer splash-logo-gradient" x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" stroke="url(#brofitGradient)" mask="url(#brofitMask)" stroke-width="0.45">Bro Fit</text>
+      </svg>
+    </div>
   </div>
   <div class="splash-subtitle" id="splashSub" role="status">正在启动</div>
 </div>
@@ -273,12 +339,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const overlayEl = document.getElementById('splash-overlay');
     if (overlayEl) overlayEl.style.display = 'none';
     document.body.style.overflow = 'auto';
+    sessionStorage.setItem('splash_done', '1');
+    window.location.replace('index.html');
     return;
   }
 
   /* --- 可调参数（集中管理，方便后续替换加载触发方式） --- */
   const TOTAL_LOAD_TIME = 4;                // 总加载等待时长（秒）
-  const RING_RADIUS = 42;                   // 圆环半径（与 SVG viewBox 对应 0-100）
+  const RING_RADIUS = 44;                   // 圆环半径（与 SVG viewBox 对应 0-100）
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ≈ 263.89
 
   /* --- DOM 引用 --- */
@@ -302,6 +370,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // 彻底隐藏遮罩，松开对 body overflow 的控制
       overlay.style.display = 'none';
       document.body.style.overflow = 'auto';
+      // 开屏完成 → 进入主应用；标记让 index.html 跳过内嵌开屏（避免双重开屏）
+      sessionStorage.setItem('splash_done', '1');
+      window.location.replace('index.html');
     }
   });
 
@@ -357,5 +428,127 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-</body>
+<script>
+/* ============================================================
+   TextHoverEffect 原生适配：鼠标跟随径向遮罩
+   描边绘制动画的 1s 延迟由 CSS animation-delay 控制
+   ============================================================ */
+(function initBroFitHover() {
+  const svg = document.getElementById('brofitSvg');
+  const reveal = document.getElementById('brofitReveal');
+  if (!svg || !reveal) return;
+  svg.addEventListener('mousemove', (e) => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const cx = ((e.clientX - rect.left) / rect.width) * 100;
+    const cy = ((e.clientY - rect.top) / rect.height) * 100;
+    reveal.setAttribute('cx', cx + '%');
+    reveal.setAttribute('cy', cy + '%');
+  });
+})();
+</script><script>
+/* ============================================================
+   WavyBackground 原生适配（splash 版）：3D Simplex 噪声波浪背景
+   - 色彩与 index 一致：薄荷绿主色 + 冷青 + 能量橙点缀
+   - 开屏遮罩为半透明玻璃，波浪在玻璃后流动透出
+   - reduced-motion 时仅绘制静态一帧
+   ============================================================ */
+(function broNoise() {
+  const F3 = 1 / 3, G3 = 1 / 6;
+  const grad3 = new Float32Array([1,1,0, -1,1,0, 1,-1,0, -1,-1,0, 1,0,1, -1,0,1, 1,0,-1, -1,0,-1, 0,1,1, 0,-1,1, 0,1,-1, 0,-1,-1]);
+  const p = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) p[i] = i;
+  for (let i = 255; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = p[i]; p[i] = p[j]; p[j] = t;
+  }
+  const perm = new Uint8Array(512), permMod12 = new Uint8Array(512);
+  for (let i = 0; i < 512; i++) { perm[i] = p[i & 255]; permMod12[i] = perm[i] % 12; }
+  function noise3D(xin, yin, zin) {
+    let n0 = 0, n1 = 0, n2 = 0, n3 = 0;
+    const s = (xin + yin + zin) * F3;
+    const i = Math.floor(xin + s), j = Math.floor(yin + s), k = Math.floor(zin + s);
+    const t = (i + j + k) * G3;
+    const x0 = xin - (i - t), y0 = yin - (j - t), z0 = zin - (k - t);
+    let i1, j1, k1, i2, j2, k2;
+    if (x0 >= y0) {
+      if (y0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+      else if (x0 >= z0) { i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1; }
+      else { i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1; }
+    } else {
+      if (y0 < z0) { i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1; }
+      else if (x0 < z0) { i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1; }
+      else { i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0; }
+    }
+    const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+    const x2 = x0 - i2 + 2 * G3, y2 = y0 - j2 + 2 * G3, z2 = z0 - k2 + 2 * G3;
+    const x3 = x0 - 1 + 3 * G3, y3 = y0 - 1 + 3 * G3, z3 = z0 - 1 + 3 * G3;
+    const ii = i & 255, jj = j & 255, kk = k & 255;
+    let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
+    if (t0 > 0) { const gi0 = permMod12[ii + perm[jj + perm[kk]]] * 3; t0 *= t0; n0 = t0 * t0 * (grad3[gi0] * x0 + grad3[gi0 + 1] * y0 + grad3[gi0 + 2] * z0); }
+    let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
+    if (t1 > 0) { const gi1 = permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]] * 3; t1 *= t1; n1 = t1 * t1 * (grad3[gi1] * x1 + grad3[gi1 + 1] * y1 + grad3[gi1 + 2] * z1); }
+    let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
+    if (t2 > 0) { const gi2 = permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]] * 3; t2 *= t2; n2 = t2 * t2 * (grad3[gi2] * x2 + grad3[gi2 + 1] * y2 + grad3[gi2 + 2] * z2); }
+    let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
+    if (t3 > 0) { const gi3 = permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]] * 3; t3 *= t3; n3 = t3 * t3 * (grad3[gi3] * x3 + grad3[gi3 + 1] * y3 + grad3[gi3 + 2] * z3); }
+    return 32 * (n0 + n1 + n2 + n3);
+  }
+  window.BroNoise = { noise3D: noise3D };
+})();
+
+(function initWavyBackground() {
+  const canvas = document.getElementById('wavyBg');
+  if (!canvas || !canvas.getContext) return;
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* 紫→粉→橙渐变基准色相（270°→25°），随时间整体漂移形成动态渐变 */
+  const BASE_HUES = [270, 299, 328, 356, 25];
+  const HUE_DRIFT = 120;   /* 漂移因子：每秒约 14.4°，约 25s 完成一圈 */
+  const HUE_SAT = 85, HUE_LUM = 60;
+  const BLUR = 12, SPEED = 0.002, OPACITY = 0.55, LINE_WIDTH = 46;
+  let w = 0, h = 0, nt = 0, rafId = 0;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    ctx.filter = 'blur(' + BLUR + 'px)';
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function drawWaves(count) {
+    nt += SPEED;
+    const drift = (nt * HUE_DRIFT) % 360;   /* 当前整体色相偏移 */
+    for (let i = 0; i < count; i++) {
+      ctx.beginPath();
+      ctx.lineWidth = LINE_WIDTH;
+      /* 每条波 = 基准色相 + 漂移，保持渐变关系同时随时间流动 */
+      const hue = ((BASE_HUES[i] + drift) % 360 + 360) % 360;
+      ctx.strokeStyle = 'hsl(' + hue.toFixed(1) + ', ' + HUE_SAT + '%, ' + (HUE_LUM - i * 1.5) + '%)';
+      for (let x = 0; x < w; x += 5) {
+        const y = window.BroNoise.noise3D(x / 800, 0.3 * i, nt) * 100;
+        ctx.lineTo(x, y + h * 0.5);
+      }
+      ctx.stroke();
+      ctx.closePath();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = OPACITY;
+    drawWaves(5);
+    rafId = requestAnimationFrame(render);
+  }
+
+  if (reduced) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalAlpha = OPACITY * 0.8;
+    drawWaves(5);
+    return;
+  }
+  render();
+})();
+</script></body>
 </html>

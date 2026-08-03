@@ -755,7 +755,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    常量 / 配置
    ============================================================ */
 // 模拟登录成功后跳转的目标页面（替换为实际系统首页地址）
-const DASHBOARD_URL = 'index.html';
+const DASHBOARD_URL = 'splash.html';
 
 /* ============================================================
    工具函数：清除指定输入框的错误提示
@@ -948,48 +948,8 @@ document.getElementById('btnLogin').addEventListener('click', function() {
 function startTransition() {
   // 设置登录标记，防止 index.html 再次跳回登录页
   sessionStorage.setItem('brofit_auth', '1');
-
-  const loginPage     = document.getElementById('loginPage');
-  const transition    = document.getElementById('transitionLayer');
-  const ringFront     = document.getElementById('transRingFront');
-  const ringWrap      = document.getElementById('transRingWrap');
-  const CIRCUM        = 2 * Math.PI * 40; // 圆环周长
-
-  // 隐藏登录页
-  loginPage.style.display = 'none';
-
-  // 显示过渡层
-  transition.classList.remove('hidden');
-
-  // 初始化 SVG 描边
-  ringFront.setAttribute('stroke-dasharray', CIRCUM);
-  ringFront.setAttribute('stroke-dashoffset', CIRCUM);
-
-  // 呼吸脉冲 — 独立于主时间轴运行（避免无限循环阻塞退场回调）
-  const breatheTL = gsap.timeline({ repeat: -1, yoyo: true });
-  breatheTL.to(ringWrap, { scale: 1.1, duration: 1.2, ease: 'power3.inOut' });
-  breatheTL.to(ringWrap, { scale: 1,   duration: 1.2, ease: 'power3.inOut' });
-
-  // 主时间轴：描边生长 → 等待 → clip-path 退场 → 跳转
-  const tl = gsap.timeline({
-    onComplete() {
-      window.location.href = DASHBOARD_URL;
-    }
-  });
-
-  // 阶段 1：描边生长（0 → 1.0s）
-  tl.to(ringFront, { strokeDashoffset: 0, duration: 1.0, ease: 'power3.inOut' });
-
-  // 阶段 2：等待 2.0s（描边完成 + 呼吸展示，可调此值改变等待时长）
-  tl.to({}, { duration: 2.0 });
-
-  // 阶段 3：clip-path 横向扫描退场
-  tl.to(transition, {
-    clipPath: 'inset(0 0 0 100%)',
-    duration: 0.7,
-    ease: 'power3.in',
-    onStart() { breatheTL.pause(); }
-  });
+  // 登录成功 → 直接进入 splash.html（更新版开屏动画），由 splash 衔接主应用
+  window.location.replace(DASHBOARD_URL);
 }
 
 /* ============================================================
