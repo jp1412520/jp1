@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bro Fit - 健身运动系统</title>
 <!-- 方案三：Space Grotesk 几何标题体（Google Fonts） -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="js/vendor/fonts.css">
 <!-- PL方案A: 等宽数字字体 → 优先本地 Consolas（Windows 原生），免外链阻塞 -->
 <!-- GSAP 移至 body 底部加载，避免阻塞首屏渲染 -->
 <style>
@@ -1325,7 +1323,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 </nav>
 
 <!-- GSAP 在 body 底部加载，不阻塞首屏渲染 -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="js/vendor/gsap.min.js"></script>
 <script>
 /* ============================================================
    GSAP 加载兜底：CDN 失败时提供空实现，防止页面 JS 报错崩溃

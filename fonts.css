@@ -1,0 +1,7 @@
+/* FitPulse 本地字体（来自 Fontsource，SIL OFL 协议）— 避免依赖 Google Fonts 外网 */
+@font-face { font-family:'Chakra Petch'; font-style:normal; font-weight:500; font-display:swap; src:url('chakra-petch-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family:'Chakra Petch'; font-style:normal; font-weight:600; font-display:swap; src:url('chakra-petch-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family:'Chakra Petch'; font-style:normal; font-weight:700; font-display:swap; src:url('chakra-petch-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family:'Sora'; font-style:normal; font-weight:400; font-display:swap; src:url('sora-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family:'Sora'; font-style:normal; font-weight:500; font-display:swap; src:url('sora-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family:'Sora'; font-style:normal; font-weight:600; font-display:swap; src:url('sora-latin-600-normal.woff2') format('woff2'); }
